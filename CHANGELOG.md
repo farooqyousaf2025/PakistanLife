@@ -1,3 +1,12 @@
+## [Unreleased] - Lahore terrain setup
+
+### Added
+
+- Added `studio/LahoreTerrainSetup.lua`, a manual Roblox Studio Command Bar script for grass outskirts, Ravi-inspired and canal-inspired water corridors, and low green mounds outside the existing 1200 x 1200 Lahore blockout.
+- Added `docs/LAHORE_TERRAIN.md` with coordinate assumptions, safety notes, backup instructions and Studio execution steps.
+- Kept the terrain script outside the Rojo project tree because Workspace and terrain remain Studio-managed.
+- No existing map parts, server scripts, project mappings or Roblox place binaries were modified.
+
 # Changelog
 
 All notable changes to Pakistan Life are recorded in this file.
