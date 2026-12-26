@@ -60,7 +60,7 @@ Shared across all regional places:
 | `src/server/MissionService.server.lua` | `ServerScriptService/Server/MissionService` | Neon green `LahoreDeliveryOffice` terminal with `ProximityPrompt`; server checks distance, profile and 30-second cooldown, then credits `PKR 500` |
 | `src/server/LahoreWorldGenerator.lua` | `ServerScriptService/Server/LahoreWorldGenerator` | Opt-in procedural Lahore blockout; only runs when `Workspace.World` is missing and never removes a world it did not create |
 | `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data, creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without replacing existing instances, and calls the world generator only when `Workspace.World` is missing |
-| `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Reads `leaderstats.PKR`, shows `LAHORE | PAKISTAN`, delivery notifications and scales for phone screens |
+| `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Reads `leaderstats.PKR`, shows `LAHORE | PAKISTAN`, delivery notifications, hides the overlapping default player list and scales for phone screens |
 
 The current delivery prototype is a **physical green terminal** at
 `GameConfig.Missions.Delivery.TerminalPosition` inside `Workspace.World.MissionPoints`.

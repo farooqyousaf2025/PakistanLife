@@ -65,7 +65,7 @@ boundaries, profile evolution and streaming rules.
 | Delivery mission | `src/server/MissionService.server.lua` | Neon green `LahoreDeliveryOffice` part with a `ProximityPrompt` in `Workspace.World.MissionPoints`; server validates distance, profile and 30-second cooldown before awarding `PKR 500` |
 | World generator | `src/server/LahoreWorldGenerator.lua` | Opt-in Lahore blockout (ground, main roads, side streets, buildings, three landmark placeholders, spawn pad, clear delivery plot). Runs only when `Workspace.World` is missing; never deletes a Studio-owned world |
 | Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService`, creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without touching existing content, and calls the generator only when `Workspace.World` is missing |
-| HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE | PAKISTAN`, and delivery notifications; scales down on narrow phone screens |
+| HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE | PAKISTAN`, and delivery notifications; hides the overlapping default player list and scales down on narrow phone screens |
 
 The delivery is a **physical terminal prototype**: walk to the green office beside the
 central road, hold the prompt (E on PC, touch prompt on mobile), and the server validates

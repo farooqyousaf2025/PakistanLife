@@ -46,6 +46,7 @@ Studio Output window contents with each test result.
 
 - [ ] HUD card appears in the top-right corner showing `PAKISTAN LIFE`, `PKR 5,000`,
       `LAHORE | PAKISTAN`, and `Delivery office ready: earn PKR 500.`
+- [ ] Roblox's default player list (top-right) is hidden so it does not cover the HUD card.
 - [ ] `player.leaderstats.PKR` exists on the server and equals `5000` for a new profile.
 - [ ] With DataStore access enabled: complete a delivery, stop, restart, and confirm the
       higher balance is loaded.

@@ -47,7 +47,30 @@ local MAX_SINGLE_CREDIT = 100_000
 local MAX_COLLECTION_DEPTH = 4
 local MAX_COLLECTION_ENTRIES = 100
 
-local dataStore = DataStoreService:GetDataStore(GameConfig.PlayerData.StoreName)
+-- Acquire the DataStore lazily and behind pcall: on an unpublished local place (or a place
+-- without Studio API access) GetDataStore itself throws, and a top-level throw here would
+-- stop this module, Main and MissionService from loading at all.
+local dataStore: DataStore? = nil
+local dataStoreFailure: string? = nil
+
+local function getDataStore(): DataStore?
+	if dataStore ~= nil then
+		return dataStore
+	end
+
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(GameConfig.PlayerData.StoreName)
+	end)
+
+	if ok and result ~= nil then
+		dataStore = result
+		return dataStore
+	end
+
+	dataStoreFailure = if ok then "GetDataStore returned nil" else tostring(result)
+	return nil
+end
+
 local profiles: { [Player]: Profile } = {}
 local persistentPlayers: { [Player]: boolean } = {}
 local loading: { [Player]: boolean } = {}
@@ -189,8 +212,20 @@ local function loadProfile(player: Player): (Profile?, boolean)
 	local key = tostring(player.UserId)
 
 	for attempt = 1, MAX_RETRIES do
+		local store = getDataStore()
+		if store == nil then
+			warn(
+				string.format(
+					"[PakistanLife] DataStore unavailable for %s: %s",
+					player.Name,
+					dataStoreFailure or "unknown error"
+				)
+			)
+			break
+		end
+
 		local ok, result = pcall(function()
-			return dataStore:GetAsync(key)
+			return store:GetAsync(key)
 		end)
 
 		if ok then
@@ -241,9 +276,21 @@ local function persistProfile(player: Player, profile: Profile): boolean
 	local key = tostring(player.UserId)
 	local payload = serializeProfile(profile)
 
+	local store = getDataStore()
+	if store == nil then
+		warn(
+			string.format(
+				"[PakistanLife] DataStore unavailable; cannot save data for %s: %s",
+				player.Name,
+				dataStoreFailure or "unknown error"
+			)
+		)
+		return false
+	end
+
 	for attempt = 1, MAX_RETRIES do
 		local ok, err = pcall(function()
-			dataStore:SetAsync(key, payload)
+			store:SetAsync(key, payload)
 		end)
 
 		if ok then

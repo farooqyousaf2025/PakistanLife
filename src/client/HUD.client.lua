@@ -10,6 +10,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 
 local localPlayer = Players.LocalPlayer
 
@@ -25,6 +26,12 @@ screenGui.ResetOnSpawn = false
 screenGui.IgnoreGuiInset = false
 screenGui.DisplayOrder = 10
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Roblox's default player list sits in the top-right corner and covers this card. The HUD
+-- is the PKR display for Milestone 1; a custom multiplayer scoreboard can replace it later.
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+end)
 
 local COLORS = {
 	Panel = Color3.fromRGB(13, 24, 19),

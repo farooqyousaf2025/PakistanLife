@@ -31,7 +31,12 @@ Milestone 1 implementation pass (Lahore prototype scripts):
 - `PlayerDataService` publishes cash through `leaderstats.PKR` and applies delivery
   rewards with `ApplyDeliveryReward`.
 - `HUD` reads cash from `leaderstats.PKR`, shows `LAHORE | PAKISTAN`, displays delivery
-  notifications and scales down on narrow phone screens. It sends no requests to the server.
+  notifications, hides the default Roblox player list (which overlapped the card in Studio
+  Play testing) and scales down on narrow phone screens. It sends no requests to the server.
+- `PlayerDataService` now acquires its DataStore lazily inside `pcall`. Previously
+  `GetDataStore` threw at module load on an unpublished local place, which stopped
+  `Main` and `MissionService` from loading; the Studio session-only fallback now works
+  as documented.
 - `Main` starts `PlayerDataService`, creates missing `Workspace.Vehicles` and
   `Workspace.PlayerSpawns` folders without replacing existing instances, and generates the
   blockout only when `Workspace.World` is absent; existing World content is preserved.
