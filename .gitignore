@@ -4,3 +4,16 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# Large local geospatial source datasets and generated exports
+/data/source/
+/data/raw/
+/data/processed/
+/data/geospatial/generated/
+/data/geospatial/lahore_tiles/
+/data/geospatial/heightmaps/
+*.osm.pbf
+*.tif
+*.tiff
+*.part
+source-data-manifest.json
