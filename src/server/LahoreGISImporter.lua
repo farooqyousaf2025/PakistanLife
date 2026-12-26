@@ -3,16 +3,13 @@
 -- Generated feature data is loaded from ReplicatedStorage.Shared.GeneratedLahore.Index.
 
 local Workspace = game:GetService("Workspace")
-
 local Importer = {}
 
 local DEFAULTS = {
-    Scale = 1, -- generated points already use 0.5 studs per metre
     MaxInstances = 12000,
     MaxRoadSegments = 7000,
     MaxBuildings = 2500,
     MaxAreas = 1200,
-    CreateLabels = false,
     PreviewName = "LahoreGISPreview",
 }
 
@@ -34,22 +31,22 @@ local function pointBounds(points)
     local minX, maxX = math.huge, -math.huge
     local minZ, maxZ = math.huge, -math.huge
     local count = 0
-    for _, p in ipairs(points) do
-        if p then
-            minX, maxX = math.min(minX, p[1]), math.max(maxX, p[1])
-            minZ, maxZ = math.min(minZ, p[2]), math.max(maxZ, p[2])
+    for _, point in ipairs(points) do
+        if point then
+            minX, maxX = math.min(minX, point[1]), math.max(maxX, point[1])
+            minZ, maxZ = math.min(minZ, point[2]), math.max(maxZ, point[2])
             count += 1
         end
     end
     if count == 0 then return nil end
-    return minX, maxX, minZ, maxZ, count
+    return minX, maxX, minZ, maxZ
 end
 
 local function roadWidth(feature)
     local width = tonumber(feature.width)
     if width then return math.clamp(width * 0.5, 3, 24) end
     local lanes = tonumber(feature.lanes)
-    if lanes then return math.clamp(lanes * 5.5 * 0.5, 3, 18) end
+    if lanes then return math.clamp(lanes * 2.75, 3, 18) end
     local highway = tostring(feature.highway or feature.kind or "")
     if highway == "motorway" or highway == "trunk" then return 14 end
     if highway == "primary" or highway == "secondary" then return 9 end
@@ -81,11 +78,11 @@ local function buildRoads(parent, feature, counters, options)
     end
 end
 
-local function buildFootprint(parent, feature, counters, options)
+local function buildFootprint(parent, feature, counters)
     local minX, maxX, minZ, maxZ = pointBounds(feature.points)
     if not minX then return end
     local sx, sz = math.max(4, maxX - minX), math.max(4, maxZ - minZ)
-    if sx > 220 or sz > 220 then return end -- exclude large multipolygon complexes in first preview
+    if sx > 220 or sz > 220 then return end
     local height = 8
     local kind = tostring(feature.building or feature.kind or "")
     if kind == "apartments" or kind == "commercial" then height = 18
@@ -99,14 +96,17 @@ local function buildFootprint(parent, feature, counters, options)
     counters.Instances += 1
 end
 
-local function buildArea(parent, feature, counters, options)
+local function buildArea(parent, feature, counters)
     local minX, maxX, minZ, maxZ = pointBounds(feature.points)
     if not minX then return end
     local sx, sz = maxX - minX, maxZ - minZ
     if sx < 3 or sz < 3 or sx > 700 or sz > 700 then return end
-    local layer, kind = tostring(feature.layer or ""), tostring(feature.kind or "")
-    local isWater = layer == "water" or feature.natural == "water" or feature.waterway ~= nil
-    local isGreen = layer == "landuse" or feature.leisure == "park" or feature.landuse == "grass"
+    local isWater = feature.layer == "water" or feature.natural == "water"
+    local greenKind = tostring(feature.leisure or feature.landuse or feature.natural or "")
+    local isGreen = greenKind == "park" or greenKind == "garden" or greenKind == "grass"
+        or greenKind == "forest" or greenKind == "wood" or greenKind == "meadow"
+        or greenKind == "recreation_ground" or greenKind == "village_green"
+    if not isWater and not isGreen then return end
     local color = isWater and Color3.fromRGB(54, 139, 190) or Color3.fromRGB(87, 145, 78)
     local material = isWater and Enum.Material.Water or Enum.Material.Grass
     makePart(parent, (isWater and "WaterPreview_" or "GreenAreaPreview_") .. tostring(feature.id or counters.Areas),
@@ -142,9 +142,9 @@ function Importer.Preview(featureData, userOptions)
             if feature.layer == "roads" and counters.Roads < options.MaxRoadSegments then
                 buildRoads(roads, feature, counters, options)
             elseif feature.layer == "buildings" and counters.Buildings < options.MaxBuildings then
-                buildFootprint(buildings, feature, counters, options)
-            elseif (feature.layer == "water" or feature.layer == "landuse") and counters.Areas < options.MaxAreas then
-                buildArea(areas, feature, counters, options)
+                buildFootprint(buildings, feature, counters)
+            elseif feature.layer == "water" or feature.layer == "landuse" then
+                if counters.Areas < options.MaxAreas then buildArea(areas, feature, counters) end
             end
         end
         if counters.Instances >= options.MaxInstances then break end
