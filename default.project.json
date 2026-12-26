@@ -1,0 +1,39 @@
+{
+  "name": "PakistanLife",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+
+      "Shared": {
+        "$path": "src/shared"
+      },
+
+      "Remotes": {
+        "$className": "Folder",
+
+        "EconomyUpdate": {
+          "$className": "RemoteEvent"
+        }
+      }
+    },
+
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+
+    "StarterGui": {
+      "$className": "StarterGui",
+
+      "MainHUD": {
+        "$className": "ScreenGui",
+        "$path": "src/client"
+      }
+    }
+  }
+}
