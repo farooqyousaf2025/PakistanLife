@@ -39,9 +39,7 @@ PakistanLife/
 └── .gitignore
 ```
 
-The Lahore map stays inside Roblox Studio. Rojo only manages the script tree in
-`ReplicatedStorage.Shared`, `ReplicatedStorage.Remotes`, `ServerScriptService.Server`
-and `StarterGui.MainHUD`; **Workspace is intentionally not mapped**.
+The Lahore map stays inside Roblox Studio. Rojo only manages the script tree in `ReplicatedStorage.Shared`, `ReplicatedStorage.Remotes`, `ServerScriptService.Server` and `StarterGui.MainHUD`; **Workspace is intentionally not mapped**.
 
 ## Approved architecture
 
@@ -53,8 +51,7 @@ Decisions approved on 2026-12-26:
 - **Devices:** PC + Mobile for Milestone 1.
 - **Regions:** one Roblox experience with separate regional places; Lahore is Phase 1.
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the regional plan, service
-boundaries, profile evolution and streaming rules.
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the regional plan, service boundaries, profile evolution and streaming rules.
 
 ## Milestone 1 baseline
 
@@ -67,11 +64,7 @@ boundaries, profile evolution and streaming rules.
 | Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService`, creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without touching existing content, and calls the generator only when `Workspace.World` is missing |
 | HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE | PAKISTAN`, and delivery notifications; hides the overlapping default player list and scales down on narrow phone screens |
 
-The delivery is a **physical terminal prototype**: walk to the green office beside the
-central road, hold the prompt (E on PC, touch prompt on mobile), and the server validates
-and awards PKR 500, then enforces the 30-second cooldown stored in the profile. It can
-later be upgraded to pickup/drop-off checkpoints when their Lahore map coordinates are
-defined. The car and motorcycle prototypes are not implemented yet.
+The delivery is a **physical terminal prototype**: walk to the green office beside the central road, hold the prompt (E on PC, touch prompt on mobile), and the server validates and awards PKR 500, then enforces the 30-second cooldown stored in the profile. It can later be upgraded to pickup/drop-off checkpoints when their Lahore map coordinates are defined. The car and motorcycle prototypes are not implemented yet.
 
 ## Toolchain
 
@@ -91,8 +84,7 @@ rojo build default.project.json -o "$env:TEMP\PakistanLife-check.rbxl"
 rojo serve
 ```
 
-In Roblox Studio, open the Rojo plugin and click **Connect** while `rojo serve` is
-running. The expected tree is:
+In Roblox Studio, open the Rojo plugin and click **Connect** while `rojo serve` is running. The expected tree is:
 
 ```text
 ReplicatedStorage
