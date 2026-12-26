@@ -19,7 +19,7 @@ local GameConfig = {
 			Cooldown = 30,
 
 			-- Green delivery office terminal created by MissionService at runtime.
-			TerminalName = "LahoreDeliveryMission",
+			TerminalName = "LahoreDeliveryOffice",
 			TerminalPosition = Vector3.new(25, 3, -70),
 			TerminalSize = Vector3.new(8, 6, 8),
 

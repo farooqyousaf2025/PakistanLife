@@ -22,6 +22,7 @@ assert(screenGui:IsA("ScreenGui"), "HUD must be placed inside the MainHUD Screen
 
 -- Keep the same HUD for the whole session instead of rebuilding it after every respawn.
 screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = false
 screenGui.DisplayOrder = 10
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -37,7 +38,7 @@ local COLORS = {
 }
 
 local currency = GameConfig.Currency
-local cityName = string.upper(GameConfig.StartingCity) .. ", PAKISTAN"
+local cityName = string.upper(GameConfig.StartingCity) .. " | PAKISTAN"
 local deliveryReward = GameConfig.Missions.Delivery.Reward
 
 -- Remove an older panel if this script is ever restarted while the ScreenGui persists.

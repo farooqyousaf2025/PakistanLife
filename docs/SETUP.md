@@ -45,6 +45,57 @@ If the place has no `Workspace.World` at all, `Main` generates a simple procedur
 blockout (roads, placeholder buildings, three landmark blocks, a spawn pad and an open
 plot for the delivery terminal). If `Workspace.World` already exists, it is preserved.
 
+### 1b. Studio place settings (manual — Rojo does not manage these)
+
+Rojo never maps `Workspace` or place-level settings, so set them in Roblox Studio:
+
+| Where | Setting | Value |
+| --- | --- | --- |
+| Experience settings | Name / visibility / player limit | `Pakistan Life`, **private**, `12` players |
+| Avatar settings | Rig type | `R15` |
+| Experience settings → Devices | Supported devices | Computer + Mobile |
+| `Workspace` properties | `StreamingEnabled` | `true` |
+| `Workspace` properties | `Gravity` | `196.2` |
+| `Workspace` properties | `FallenPartsDestroyHeight` | `-500` |
+| `StarterGui/MainHUD` (Rojo-managed) | `ResetOnSpawn` / `IgnoreGuiInset` / `DisplayOrder` | `false` / `false` / `10` — applied by the `HUD` LocalScript at runtime; verify after Play |
+
+Expected Explorer hierarchy when testing from an empty place (Rojo creates the
+ReplicatedStorage, ServerScriptService and StarterGui script instances; `Main`,
+`LahoreWorldGenerator` and `MissionService` create the Workspace folders and terminal at
+runtime):
+
+```text
+Workspace
+├── World
+│   ├── Roads
+│   ├── Buildings
+│   ├── Landmarks
+│   └── MissionPoints
+├── Vehicles
+└── PlayerSpawns
+
+ReplicatedStorage
+├── Remotes
+│   └── EconomyUpdate (RemoteEvent)
+└── Shared
+    └── GameConfig (ModuleScript)
+
+ServerScriptService
+└── Server
+    ├── Main (Script)
+    ├── LahoreWorldGenerator (ModuleScript)
+    ├── MissionService (Script)
+    └── PlayerDataService (ModuleScript)
+
+StarterGui
+└── MainHUD (ScreenGui)
+    └── HUD (LocalScript)
+```
+
+Do not paste the five scripts manually into Studio if Rojo is connected: duplicate copies
+under other paths would run twice. The Rojo-managed `ServerScriptService/Server` folder is
+the single location expected by this project.
+
 ### 2. Review existing Studio scripts before the first sync
 
 The Rojo mapping creates or replaces these instances when connected:

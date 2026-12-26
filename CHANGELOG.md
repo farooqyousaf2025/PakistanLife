@@ -12,7 +12,7 @@ Milestone 1 implementation pass (Lahore prototype scripts):
   roads, side streets, placeholder buildings, landmark blocks, spawn pad and a clear plot
   for the delivery terminal). It only runs when `Workspace.World` is missing and never
   deletes a Studio-owned world.
-- Green `LahoreDeliveryMission` terminal with a PC/mobile `ProximityPrompt` in
+- Neon green `LahoreDeliveryOffice` terminal with a PC/mobile `ProximityPrompt` in
   `Workspace.World.MissionPoints`.
 - Schema v2 player profile with `Bank`, `Level`, `Experience`, `OwnedVehicles`,
   `OwnedProperties`, `Businesses`, `Job`, `Inventory`, `MissionsCompleted`,
@@ -30,11 +30,13 @@ Milestone 1 implementation pass (Lahore prototype scripts):
   strictly server-to-client.
 - `PlayerDataService` publishes cash through `leaderstats.PKR` and applies delivery
   rewards with `ApplyDeliveryReward`.
-- `HUD` reads cash from `leaderstats.PKR`, shows `LAHORE, PAKISTAN`, displays delivery
+- `HUD` reads cash from `leaderstats.PKR`, shows `LAHORE | PAKISTAN`, displays delivery
   notifications and scales down on narrow phone screens. It sends no requests to the server.
-- `Main` starts `PlayerDataService` and generates the blockout only when `Workspace.World`
-  is absent; existing World content is preserved.
-- Updated `README.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md` and `tests/TESTING.md`.
+- `Main` starts `PlayerDataService`, creates missing `Workspace.Vehicles` and
+  `Workspace.PlayerSpawns` folders without replacing existing instances, and generates the
+  blockout only when `Workspace.World` is absent; existing World content is preserved.
+- Updated `README.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md` and `tests/TESTING.md`,
+  including the manual Studio place settings (streaming, gravity, R15, private place).
 
 ### Not included yet
 

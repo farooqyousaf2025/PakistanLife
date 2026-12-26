@@ -57,10 +57,10 @@ Shared across all regional places:
 | --- | --- | --- |
 | `src/shared/GameConfig.lua` | `ReplicatedStorage/Shared/GameConfig` | Shared city, economy, mission and map rules |
 | `src/server/PlayerDataService.lua` | `ServerScriptService/Server/PlayerDataService` | Server-only profile persistence (schema v2), migration/sanitising and the `leaderstats.PKR` wallet display |
-| `src/server/MissionService.server.lua` | `ServerScriptService/Server/MissionService` | Green delivery terminal with `ProximityPrompt`; server checks distance, profile and 30-second cooldown, then credits `PKR 500` |
+| `src/server/MissionService.server.lua` | `ServerScriptService/Server/MissionService` | Neon green `LahoreDeliveryOffice` terminal with `ProximityPrompt`; server checks distance, profile and 30-second cooldown, then credits `PKR 500` |
 | `src/server/LahoreWorldGenerator.lua` | `ServerScriptService/Server/LahoreWorldGenerator` | Opt-in procedural Lahore blockout; only runs when `Workspace.World` is missing and never removes a world it did not create |
-| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data and calls the world generator only when `Workspace.World` is missing |
-| `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Reads `leaderstats.PKR`, shows `LAHORE, PAKISTAN`, delivery notifications and scales for phone screens |
+| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data, creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without replacing existing instances, and calls the world generator only when `Workspace.World` is missing |
+| `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Reads `leaderstats.PKR`, shows `LAHORE | PAKISTAN`, delivery notifications and scales for phone screens |
 
 The current delivery prototype is a **physical green terminal** at
 `GameConfig.Missions.Delivery.TerminalPosition` inside `Workspace.World.MissionPoints`.
@@ -175,8 +175,12 @@ Planned Lahore areas from the design proposal:
 
 Current local blockout (Milestone 1 placeholder, not the final geographic map):
 
-- `Main.server.lua` calls `LahoreWorldGenerator.Generate()` only when `Workspace.World`
-  does not exist.
+- `Main.server.lua` ensures the top-level `Workspace/Vehicles` and `Workspace/PlayerSpawns`
+  folders exist (creating them only when missing) and calls `LahoreWorldGenerator.Generate()`
+  only when `Workspace.World` does not exist.
+- Roblox Studio place settings that Rojo does not manage: `Workspace.StreamingEnabled = true`,
+  `Gravity = 196.2`, `FallenPartsDestroyHeight = -500`, R15 avatars, Computer + Mobile
+  devices, private development place and 12-player server size.
 - Generated hierarchy: `Workspace/World/{Roads, Buildings, Landmarks, MissionPoints}`,
   `LahoreGround`, main roads at the origin, side streets every 200 studs, placeholder
   buildings on 100-stud plots, landmark blocks `BadshahiMosque`, `MinarEPakistan` and

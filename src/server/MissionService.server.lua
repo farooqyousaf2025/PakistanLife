@@ -73,7 +73,7 @@ terminal.Anchored = true
 terminal.Size = deliveryConfig.TerminalSize
 terminal.Position = deliveryConfig.TerminalPosition
 terminal.Color = Color3.fromRGB(30, 150, 100)
-terminal.Material = Enum.Material.SmoothPlastic
+terminal.Material = Enum.Material.Neon
 
 local existingPrompt = terminal:FindFirstChildOfClass("ProximityPrompt")
 local prompt: ProximityPrompt

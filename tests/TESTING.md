@@ -12,7 +12,20 @@ Studio Output window contents with each test result.
 - [x] All six Luau files parse with the official Luau `0.751` compiler (`luau-compile --only-parse`).
 - [x] `luau-lsp analyze` with current Roblox global type definitions reports zero diagnostics.
 
-## 2. Server startup, world generation and spawning
+## 2. Studio place settings (manual, before Play)
+
+- [ ] Place saved at `C:\RobloxProjects\PakistanLife\PakistanLife.rbxl`.
+- [ ] Experience name `Pakistan Life`, **private**, server player count `12`.
+- [ ] Avatars: **R15**; devices: **Computer** and **Mobile** enabled.
+- [ ] `Workspace.StreamingEnabled = true`, `Workspace.Gravity = 196.2`,
+      `Workspace.FallenPartsDestroyHeight = -500`.
+- [ ] Explorer has `Workspace/World/{Roads, Buildings, Landmarks, MissionPoints}`,
+      `Workspace/Vehicles`, `Workspace/PlayerSpawns`, and `StarterGui/MainHUD` with `HUD` inside
+      (the HUD script sets `ResetOnSpawn = false` at runtime; verify after Play).
+- [ ] Old loose copies of the five scripts at other Explorer paths were removed so only the
+      Rojo-managed instances exist.
+
+## 3. Server startup, world generation and spawning
 
 1. Open the place in Studio, start `rojo serve`, and connect Rojo.
 2. Press **Play** (F5).
@@ -22,15 +35,17 @@ Studio Output window contents with each test result.
 4. World check — exactly one of these must appear:
    - **Empty place (no `Workspace.World`):** `[PakistanLife] Lahore prototype generated.` Explorer shows `Workspace.World` with `Roads`, `Buildings`, `Landmarks`, `MissionPoints`, and `Workspace.PlayerSpawns.LahoreSpawn`. Landmarks visible: `BadshahiMosque`, `MinarEPakistan`, `LibertyMarket`.
    - **Existing Studio map (`Workspace.World` already present):** `[PakistanLife] Existing Workspace.World preserved (Rojo does not manage Workspace).` The existing map must be unchanged.
-5. Stop and press Play again. The existing `Workspace.World` must be preserved (the
-   generator must not delete or rebuild a map it did not create in this session).
-6. Confirm the character spawns on the spawn pad and can walk onto the main road.
-7. Confirm Rojo never lists `Workspace` in its managed instances.
+5. Confirm `Workspace.Vehicles` exists and `Workspace.World.MissionPoints.LahoreDeliveryOffice` exists (neon green terminal).
+6. Stop and press Play again. The existing `Workspace.World` must be preserved (the
+   generator must not delete or rebuild a map it did not create in this session), and
+   top-level folders must not be duplicated.
+7. Confirm the character spawns on the spawn pad and can walk onto the main road.
+8. Confirm Rojo never lists `Workspace` in its managed instances.
 
-## 3. Starting balance and HUD
+## 4. Starting balance and HUD
 
 - [ ] HUD card appears in the top-right corner showing `PAKISTAN LIFE`, `PKR 5,000`,
-      `LAHORE, PAKISTAN`, and `Delivery office ready: earn PKR 500.`
+      `LAHORE | PAKISTAN`, and `Delivery office ready: earn PKR 500.`
 - [ ] `player.leaderstats.PKR` exists on the server and equals `5000` for a new profile.
 - [ ] With DataStore access enabled: complete a delivery, stop, restart, and confirm the
       higher balance is loaded.
@@ -41,10 +56,10 @@ Studio Output window contents with each test result.
       shows `Account data unavailable` (within about 20 seconds), and existing cloud data
       is not overwritten.
 
-## 4. Delivery terminal and cooldown
+## 5. Delivery terminal and cooldown
 
-1. Walk to the green terminal at about `(25, 3, -70)` beside the central north-south road.
-   In the generated blockout its plot is kept clear of buildings.
+1. Walk to the neon green `LahoreDeliveryOffice` terminal at about `(25, 3, -70)` beside the
+   central north-south road. In the generated blockout its plot is kept clear of buildings.
    (If your own Studio map already has something at that spot, adjust
    `GameConfig.Missions.Delivery.TerminalPosition` instead of moving the part in Studio.)
 2. On PC, hold **E**; on mobile, long-press the on-screen prompt button for
@@ -58,7 +73,7 @@ Studio Output window contents with each test result.
    cooldown.
 7. Confirm two players can each use the terminal independently.
 
-## 5. Independent multiplayer balances
+## 6. Independent multiplayer balances
 
 Use **Test → Local Server** with 2 players.
 
@@ -67,7 +82,7 @@ Use **Test → Local Server** with 2 players.
 - [ ] Player B can complete a delivery while A is on cooldown.
 - [ ] A leaving does not change B's balance or cooldown.
 
-## 6. Security and abuse checks
+## 7. Security and abuse checks
 
 - [ ] `EconomyUpdate` has no server handler: firing it from a client with any payload does nothing.
 - [ ] Spamming prompt triggers (or firing a fake prompt) during cooldown never pays twice.
@@ -80,7 +95,7 @@ Use **Test → Local Server** with 2 players.
       `schemaVersion = 1`) loads with its cash and mission count intact and is saved as schema v2.
 - [ ] Unexpected non-table cloud data for a player is never overwritten with a fresh profile.
 
-## 7. PC and mobile interaction
+## 8. PC and mobile interaction
 
 - [ ] PC: walking up to the terminal shows the ProximityPrompt and holding E completes it.
 - [ ] Mobile emulator (for example a 360×640 or 375×667 device): the prompt is reachable
@@ -88,7 +103,7 @@ Use **Test → Local Server** with 2 players.
 - [ ] Respawn: HUD stays visible, keeps showing the correct balance, and the prompt still works.
 - [ ] A narrow viewport scales the HUD card down instead of clipping it.
 
-## 8. Regression checks after future edits
+## 9. Regression checks after future edits
 
 - [ ] `Workspace` still absent from `default.project.json`.
 - [ ] No duplicate `PlayerDataService`, `MissionService`, `LahoreWorldGenerator` or `Main` instances in Studio.

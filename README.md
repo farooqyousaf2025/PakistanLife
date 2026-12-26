@@ -62,10 +62,10 @@ boundaries, profile evolution and streaming rules.
 | --- | --- | --- |
 | Shared rules | `src/shared/GameConfig.lua` | `Pakistan Life` / `Lahore`, starting cash `PKR 5,000`, 12-player capacity target, delivery reward `PKR 500`, 30-second cooldown, map size `1200` and road width `36` |
 | Player data | `src/server/PlayerDataService.lua` | Server-only schema v2 profiles in `PakistanLife_Profiles_v1` (migrates v1 data in place), creates `leaderstats.PKR`, retries saves, never overwrites data after a failed or invalid load |
-| Delivery mission | `src/server/MissionService.server.lua` | Green `LahoreDeliveryMission` part with a `ProximityPrompt` in `Workspace.World.MissionPoints`; server validates distance, profile and 30-second cooldown before awarding `PKR 500` |
+| Delivery mission | `src/server/MissionService.server.lua` | Neon green `LahoreDeliveryOffice` part with a `ProximityPrompt` in `Workspace.World.MissionPoints`; server validates distance, profile and 30-second cooldown before awarding `PKR 500` |
 | World generator | `src/server/LahoreWorldGenerator.lua` | Opt-in Lahore blockout (ground, main roads, side streets, buildings, three landmark placeholders, spawn pad, clear delivery plot). Runs only when `Workspace.World` is missing; never deletes a Studio-owned world |
-| Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService` and calls the generator only when `Workspace.World` is missing |
-| HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE, PAKISTAN`, and delivery notifications; scales down on narrow phone screens |
+| Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService`, creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without touching existing content, and calls the generator only when `Workspace.World` is missing |
+| HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE | PAKISTAN`, and delivery notifications; scales down on narrow phone screens |
 
 The delivery is a **physical terminal prototype**: walk to the green office beside the
 central road, hold the prompt (E on PC, touch prompt on mobile), and the server validates
