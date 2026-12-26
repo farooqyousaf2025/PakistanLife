@@ -112,3 +112,9 @@ StarterGui
 - [`tests/TESTING.md`](tests/TESTING.md) — multiplayer, economy, cooldown, mobile and security test checklist.
 
 Never publish this experience or push credentials without the project owner's explicit approval.
+
+## Lahore terrain setup
+
+The first terrain pass is a Studio-only script at [`studio/LahoreTerrainSetup.lua`](studio/LahoreTerrainSetup.lua). It adds grass outskirts, a Ravi-inspired water corridor, a canal-inspired water corridor and low green mounds outside the existing 1200 x 1200 city blockout. It does not alter existing roads, buildings, landmarks or spawn points. See [`docs/LAHORE_TERRAIN.md`](docs/LAHORE_TERRAIN.md) for backup and Command Bar instructions.
+
+The river and canal are stylized placeholders, not surveyed geographic alignments. The script has not been executed in the owner's Roblox Studio session; visual inspection is still required.
