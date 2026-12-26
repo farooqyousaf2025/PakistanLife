@@ -55,15 +55,19 @@ Shared across all regional places:
 
 | File | Rojo path | Role |
 | --- | --- | --- |
-| `src/shared/GameConfig.lua` | `ReplicatedStorage/Shared/GameConfig` | Shared economy and mission rules |
-| `src/server/PlayerDataService.lua` | `ServerScriptService/Server/PlayerDataService` | Server-only profile persistence and wallet balance |
-| `src/server/MissionService.server.lua` | `ServerScriptService/Server/MissionService` | Delivery mission state, server timer, reward and cooldown |
-| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts server services; never touches Workspace |
-| `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Balance, delivery status, countdown and mobile-friendly button |
+| `src/shared/GameConfig.lua` | `ReplicatedStorage/Shared/GameConfig` | Shared city, economy, mission and map rules |
+| `src/server/PlayerDataService.lua` | `ServerScriptService/Server/PlayerDataService` | Server-only profile persistence (schema v2), migration/sanitising and the `leaderstats.PKR` wallet display |
+| `src/server/MissionService.server.lua` | `ServerScriptService/Server/MissionService` | Green delivery terminal with `ProximityPrompt`; server checks distance, profile and 30-second cooldown, then credits `PKR 500` |
+| `src/server/LahoreWorldGenerator.lua` | `ServerScriptService/Server/LahoreWorldGenerator` | Opt-in procedural Lahore blockout; only runs when `Workspace.World` is missing and never removes a world it did not create |
+| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data and calls the world generator only when `Workspace.World` is missing |
+| `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Reads `leaderstats.PKR`, shows `LAHORE, PAKISTAN`, delivery notifications and scales for phone screens |
 
-The current delivery prototype is **server-timed**: it takes 20 seconds, awards
-`PKR 500`, then enforces a 60-second cooldown. Physical pickup/drop-off checkpoints can
-replace the timer once their Lahore map coordinates are fixed.
+The current delivery prototype is a **physical green terminal** at
+`GameConfig.Missions.Delivery.TerminalPosition` inside `Workspace.World.MissionPoints`.
+`EconomyUpdate` is server-to-client only: `MissionService` fires read-only
+`DeliveryCompleted` / `DeliveryCooldown` notifications, and clients have no remote action
+to request money. Pickup/drop-off checkpoints can replace the single terminal once their
+Lahore map coordinates are fixed.
 
 ### Planned evolution
 
@@ -97,38 +101,44 @@ Rules for every new service and remote:
 
 ## 4. Player profile evolution
 
-The current DataStore profile (`schemaVersion = 1`) stores:
+The DataStore `PakistanLife_Profiles_v1` stores schema v2 profiles:
 
 ```lua
 {
-    cash = 5000,
-    missionsCompleted = 0,
-    lastDeliveryCompletedAt = 0,
-    schemaVersion = 1,
+    Cash = 5000,
+    Bank = 0,
+    Level = 1,
+    Experience = 0,
+    OwnedVehicles = {},
+    OwnedProperties = {},
+    Businesses = {},
+    Job = "Unemployed",
+    Inventory = {},
+    MissionsCompleted = 0,
+    LastDeliveryCompletedAt = 0,
+    SchemaVersion = 2,
 }
 ```
 
-The planned profile fields, added only as their systems are built, are:
+Schema v1 used lowerCamelCase keys (`cash`, `missionsCompleted`,
+`lastDeliveryCompletedAt`, `schemaVersion`). Loading migrates them in place: v2 key first,
+legacy v1 key as fallback. The same store name is kept so existing v1 data is not orphaned.
 
-| Field | Purpose |
-| --- | --- |
-| `Cash` | Wallet balance used for daily purchases |
-| `Bank` | Money stored in a bank account |
-| `Level`, `Experience` | Player progression |
-| `OwnedVehicles` | Vehicle ownership and garage data |
-| `OwnedProperties` | Houses, shops and rent records |
-| `Businesses` | Player-owned businesses |
-| `Job` | Current job identifier, default `"Unemployed"` |
-| `Inventory` | Server-validated item ownership or counts |
+`Bank`, `Level`, `Experience`, ownership collections, `Job` and `Inventory` are reserved
+profile fields only. No gameplay system reads or writes them yet; they are validated and
+preserved during load/save so future systems can be added without another data loss.
 
 Rules for schema changes:
 
-- Increase `schemaVersion` and add a migration that fills new fields without erasing
+- Increase `SchemaVersion` and add a migration that fills new fields without erasing
   existing balances.
-- Sanitize every field loaded from DataStore (types, ranges, unknown identifiers).
+- Sanitize every field loaded from DataStore (types, ranges, bounded collection copies).
+- Never replace unexpected non-table cloud data with defaults; skip the session instead.
 - Never accept a whole profile table from a client.
 - Reward operations must be idempotent so retries or duplicate requests cannot pay twice.
 - Saving keeps retries and must not overwrite cloud data after a failed initial load.
+- In Studio only, a failed DataStore load falls back to a session-only profile that is
+  never saved; live servers do not use this fallback.
 
 ## 5. Lahore and Workspace
 
@@ -163,6 +173,20 @@ Planned Lahore areas from the design proposal:
 | Police Station | Police jobs |
 | Hospital | Emergency services |
 
+Current local blockout (Milestone 1 placeholder, not the final geographic map):
+
+- `Main.server.lua` calls `LahoreWorldGenerator.Generate()` only when `Workspace.World`
+  does not exist.
+- Generated hierarchy: `Workspace/World/{Roads, Buildings, Landmarks, MissionPoints}`,
+  `LahoreGround`, main roads at the origin, side streets every 200 studs, placeholder
+  buildings on 100-stud plots, landmark blocks `BadshahiMosque`, `MinarEPakistan` and
+  `LibertyMarket`, and `Workspace/PlayerSpawns/LahoreSpawn`.
+- Buildings are skipped around landmark plots and around the green delivery terminal plot.
+- A world created by the generator is marked with the `PakistanLifeGenerated` attribute;
+  a `Workspace.World` created in Studio is preserved and never deleted by the generator.
+- The generated blockout is a plain grid. Real Lahore road directions, river/terrain and
+  landmark placement follow in Priority 4 using licensed geographic data.
+
 Streaming rules:
 
 - Enable `Workspace.StreamingEnabled` in Roblox Studio and test it on low-memory mobile
@@ -177,11 +201,11 @@ Streaming rules:
 | Task | Status |
 | --- | --- |
 | Roblox experience | Existing owner-created experience; OpenCode must not create or publish it |
-| Project structure and Rojo mapping | Local baseline complete |
-| Shared config, player data, PKR economy, delivery mission, HUD | Baseline implemented; Studio runtime tests pending |
-| Lahore terrain blockout, roads and intersections | Studio-owned map; verification and road work pending |
-| Lahore landmark prototypes | Pending Studio work |
-| Player spawn and character | Studio-owned; verification pending |
+| Project structure and Rojo mapping | Local baseline complete; `LahoreWorldGenerator` added |
+| Shared config, schema v2 player data, PKR economy, delivery terminal, HUD | Implemented locally; Studio runtime tests pending |
+| Lahore terrain blockout, roads and intersections | Procedural blockout available when `Workspace.World` is missing; Studio map still owned in Studio; real-layout upgrade pending |
+| Lahore landmark prototypes | Three placeholder blocks in the generated blockout; Studio landmark models pending |
+| Player spawn and character | Generated spawn pad when `World` is missing; Studio map verification pending |
 | Basic driveable car | Not started — next code priority after verification |
 | Basic motorcycle | Not started |
 | Multiplayer testing | Pending Studio Local Server test with 2 players |
@@ -200,4 +224,4 @@ See [`../tests/TESTING.md`](../tests/TESTING.md) for the test checklist and
 6. **Phase 6 — Commercial Release:** monetisation, optimisation, testing, marketing and launch.
 
 Not started until their phase: regional places, `TeleportService` travel, empty service
-folders, remote renames, physical delivery checkpoints and new profile fields.
+folders, remote renames and multi-checkpoint delivery routes.

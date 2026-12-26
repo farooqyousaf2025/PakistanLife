@@ -5,25 +5,46 @@
 local GameConfig = {
 	Version = "0.1.0",
 
-	Economy = {
-		Currency = "PKR",
-		StartingBalance = 5000,
-	},
+	GameName = "Pakistan Life",
+	StartingCity = "Lahore",
 
-	PlayerData = {
-		StoreName = "PakistanLife_Profiles_v1",
-		SchemaVersion = 1,
-		MaxCash = 1_000_000_000,
-	},
+	Currency = "PKR",
+	StartingCash = 5000,
+	MaxPlayers = 12,
 
 	Missions = {
 		Delivery = {
-			DisplayName = "Lahore Express Delivery",
+			DisplayName = "Lahore Delivery",
 			Reward = 500,
-			-- The server owns the timer. The client only displays the countdown.
-			DurationSeconds = 20,
-			CooldownSeconds = 60,
+			Cooldown = 30,
+
+			-- Green delivery office terminal created by MissionService at runtime.
+			TerminalName = "LahoreDeliveryMission",
+			TerminalPosition = Vector3.new(25, 3, -70),
+			TerminalSize = Vector3.new(8, 6, 8),
+
+			PromptActionText = "Complete Delivery",
+			PromptObjectText = "Lahore Delivery Office",
+			PromptHoldDuration = 1,
+			PromptMaxDistance = 12,
 		},
+	},
+
+	Map = {
+		CitySize = 1200,
+		RoadWidth = 36,
+		SpawnPosition = Vector3.new(0, 5, 0),
+	},
+
+	PlayerData = {
+		-- Keep the existing store name so any data saved by schema v1 is migrated, not orphaned.
+		StoreName = "PakistanLife_Profiles_v1",
+		SchemaVersion = 2,
+		MaxCash = 1_000_000_000,
+		MaxBank = 1_000_000_000,
+		MaxLevel = 1_000,
+		MaxExperience = 1_000_000_000,
+		MaxMissionsCompleted = 1_000_000_000,
 	},
 
 	Remotes = {

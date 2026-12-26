@@ -2,6 +2,47 @@
 
 All notable changes to Pakistan Life are recorded in this file.
 
+## [Unreleased] - 2026-12-26
+
+Milestone 1 implementation pass (Lahore prototype scripts):
+
+### Added
+
+- `LahoreWorldGenerator` ModuleScript: opt-in procedural Lahore blockout (ground, main
+  roads, side streets, placeholder buildings, landmark blocks, spawn pad and a clear plot
+  for the delivery terminal). It only runs when `Workspace.World` is missing and never
+  deletes a Studio-owned world.
+- Green `LahoreDeliveryMission` terminal with a PC/mobile `ProximityPrompt` in
+  `Workspace.World.MissionPoints`.
+- Schema v2 player profile with `Bank`, `Level`, `Experience`, `OwnedVehicles`,
+  `OwnedProperties`, `Businesses`, `Job`, `Inventory`, `MissionsCompleted`,
+  `LastDeliveryCompletedAt` and `SchemaVersion`; schema v1 data is migrated in place and
+  every field is validated. Studio-only session fallback when DataStore is unavailable.
+
+### Changed
+
+- `GameConfig` now carries the Milestone 1 spec settings: `GameName`, `StartingCity`,
+  `Currency`, `StartingCash`, `MaxPlayers`, delivery reward `500`, cooldown `30`, map
+  size `1200`, road width `36` and spawn position, plus terminal and prompt settings.
+- `MissionService` no longer accepts `RequestState` / `StartDelivery` from clients. The
+  delivery is triggered at the physical terminal; the server checks distance, profile and
+  the persisted 30-second cooldown before crediting `PKR 500`. `EconomyUpdate` is now
+  strictly server-to-client.
+- `PlayerDataService` publishes cash through `leaderstats.PKR` and applies delivery
+  rewards with `ApplyDeliveryReward`.
+- `HUD` reads cash from `leaderstats.PKR`, shows `LAHORE, PAKISTAN`, displays delivery
+  notifications and scales down on narrow phone screens. It sends no requests to the server.
+- `Main` starts `PlayerDataService` and generates the blockout only when `Workspace.World`
+  is absent; existing World content is preserved.
+- Updated `README.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md` and `tests/TESTING.md`.
+
+### Not included yet
+
+- Driveable car and motorcycle prototypes.
+- Real Lahore geographic layout, terrain and detailed landmark models (generated blocks
+  are placeholders only).
+- Session locking and other production-hardening beyond the current retry/sanitise layer.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

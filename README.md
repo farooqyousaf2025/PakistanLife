@@ -20,6 +20,7 @@ PakistanLife/
 ├── src/
 │   ├── server/
 │   │   ├── Main.server.lua
+│   │   ├── LahoreWorldGenerator.lua
 │   │   ├── PlayerDataService.lua
 │   │   └── MissionService.server.lua
 │   ├── client/
@@ -59,15 +60,18 @@ boundaries, profile evolution and streaming rules.
 
 | System | Location | Behaviour |
 | --- | --- | --- |
-| Shared rules | `src/shared/GameConfig.lua` | Starting balance `PKR 5,000`, delivery reward `PKR 500`, 20-second delivery, 60-second cooldown |
-| Player data | `src/server/PlayerDataService.lua` | Server-only profile loading/saving with DataStore, retries and safe defaults |
-| Delivery mission | `src/server/MissionService.server.lua` | Server-controlled timer, reward and cooldown; accepts only `RequestState` and `StartDelivery` from clients |
-| Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService`; never touches Workspace |
-| HUD | `src/client/HUD.client.lua` | Dark green card showing PKR balance, delivery status, countdown and a 44 px touch-friendly button for PC and mobile |
+| Shared rules | `src/shared/GameConfig.lua` | `Pakistan Life` / `Lahore`, starting cash `PKR 5,000`, 12-player capacity target, delivery reward `PKR 500`, 30-second cooldown, map size `1200` and road width `36` |
+| Player data | `src/server/PlayerDataService.lua` | Server-only schema v2 profiles in `PakistanLife_Profiles_v1` (migrates v1 data in place), creates `leaderstats.PKR`, retries saves, never overwrites data after a failed or invalid load |
+| Delivery mission | `src/server/MissionService.server.lua` | Green `LahoreDeliveryMission` part with a `ProximityPrompt` in `Workspace.World.MissionPoints`; server validates distance, profile and 30-second cooldown before awarding `PKR 500` |
+| World generator | `src/server/LahoreWorldGenerator.lua` | Opt-in Lahore blockout (ground, main roads, side streets, buildings, three landmark placeholders, spawn pad, clear delivery plot). Runs only when `Workspace.World` is missing; never deletes a Studio-owned world |
+| Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService` and calls the generator only when `Workspace.World` is missing |
+| HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE, PAKISTAN`, and delivery notifications; scales down on narrow phone screens |
 
-The delivery is currently a **server-timed prototype**: once started, the server
-completes it after 20 seconds and awards PKR 500. It can later be upgraded to physical
-pickup/drop-off checkpoints when their Lahore map coordinates are defined.
+The delivery is a **physical terminal prototype**: walk to the green office beside the
+central road, hold the prompt (E on PC, touch prompt on mobile), and the server validates
+and awards PKR 500, then enforces the 30-second cooldown stored in the profile. It can
+later be upgraded to pickup/drop-off checkpoints when their Lahore map coordinates are
+defined. The car and motorcycle prototypes are not implemented yet.
 
 ## Toolchain
 
@@ -100,8 +104,9 @@ ReplicatedStorage
 ServerScriptService
 └── Server
     ├── Main (Script)
-    ├── PlayerDataService (ModuleScript)
-    └── MissionService (Script)
+    ├── LahoreWorldGenerator (ModuleScript)
+    ├── MissionService (Script)
+    └── PlayerDataService (ModuleScript)
 
 StarterGui
 └── MainHUD (ScreenGui)

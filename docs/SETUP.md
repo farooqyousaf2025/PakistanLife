@@ -41,13 +41,17 @@ Lahore map remains untouched inside Roblox Studio.
 2. Choose **File → Save to File As…** and save a backup as `C:\RobloxProjects\PakistanLife\PakistanLife.rbxl` (or another backup location outside the Rojo-managed folders).
 3. Confirm the backup opens correctly before connecting Rojo.
 
+If the place has no `Workspace.World` at all, `Main` generates a simple procedural Lahore
+blockout (roads, placeholder buildings, three landmark blocks, a spawn pad and an open
+plot for the delivery terminal). If `Workspace.World` already exists, it is preserved.
+
 ### 2. Review existing Studio scripts before the first sync
 
 The Rojo mapping creates or replaces these instances when connected:
 
 - `ReplicatedStorage/Shared/GameConfig`
 - `ReplicatedStorage/Remotes/EconomyUpdate`
-- `ServerScriptService/Server` (and its children `Main`, `PlayerDataService`, `MissionService`)
+- `ServerScriptService/Server` (and its children `Main`, `PlayerDataService`, `MissionService`, `LahoreWorldGenerator`)
 - `StarterGui/MainHUD` (and its child `HUD`)
 
 The local Luau files in this repository are the single source of truth. If the Studio
@@ -79,7 +83,8 @@ Expected: `Rojo server listening on localhost:34872` (or similar).
 Studio requires API access for DataStore calls:
 
 - Enable **Game Settings → Security → Enable Studio Access to API Services** on a published test place, or publish a private development place for persistence testing.
-- Without DataStore access, loads fail after three retries and the HUD shows **Account data unavailable**. This is intentional: the service refuses to overwrite cloud data after a failed load.
+- Without DataStore access in Studio, loads fail after three retries and the player gets a **session-only** profile: everything works for playtesting, Output warns that progress will not be saved, and nothing is written to DataStore.
+- On a live server a failed load creates no profile and the HUD shows **Account data unavailable**. This is intentional: the service refuses to overwrite cloud data after a failed load.
 
 ### 5. GitHub
 
