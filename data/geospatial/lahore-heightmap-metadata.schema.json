@@ -1,0 +1,19 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Pakistan Life Lahore Heightmap Metadata",
+  "type":"object",
+  "required":["schema_version","region","raster_width_px","raster_height_px","pixel_size_m","heightmap_png","encoding"],
+  "properties":{
+    "schema_version":{"const":1},
+    "region":{"const":"Lahore"},
+    "raster_width_px":{"type":"integer","minimum":1,"maximum":4096},
+    "raster_height_px":{"type":"integer","minimum":1,"maximum":4096},
+    "pixel_size_m":{"type":"number","exclusiveMinimum":0},
+    "elevation_min_percentile_1_m":{"type":"number"},
+    "elevation_max_percentile_99_m":{"type":"number"},
+    "valid_pixel_fraction":{"type":"number","minimum":0,"maximum":1},
+    "heightmap_png":{"type":"string"},
+    "preview_png":{"type":"string"},
+    "encoding":{"type":"string"}
+  }
+}
