@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pakistan Life Lahore Tile Manifest",
+  "type": "object",
+  "required": ["schema_version", "project", "region", "coordinate_system", "tile_size_m", "tiles", "elevation"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "project": {"type": "string"},
+    "region": {"type": "string"},
+    "coordinate_system": {"type": "string"},
+    "tile_size_m": {"type": "integer", "minimum": 100},
+    "roblox_scale": {"type": "string"},
+    "tiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "tile_x", "tile_y", "origin_x_m", "origin_y_m", "size_m", "layers"],
+        "properties": {
+          "id": {"type": "string"},
+          "tile_x": {"type": "integer"},
+          "tile_y": {"type": "integer"},
+          "origin_x_m": {"type": "number"},
+          "origin_y_m": {"type": "number"},
+          "size_m": {"type": "integer"},
+          "layers": {"type": "object"}
+        }
+      }
+    },
+    "elevation": {"type": "object"}
+  }
+}
