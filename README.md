@@ -31,6 +31,7 @@ PakistanLife/
 │   ├── vehicles/
 │   └── buildings/
 ├── docs/
+│   ├── ARCHITECTURE.md
 │   └── SETUP.md
 ├── tests/
 │   └── TESTING.md
@@ -40,6 +41,19 @@ PakistanLife/
 The Lahore map stays inside Roblox Studio. Rojo only manages the script tree in
 `ReplicatedStorage.Shared`, `ReplicatedStorage.Remotes`, `ServerScriptService.Server`
 and `StarterGui.MainHUD`; **Workspace is intentionally not mapped**.
+
+## Approved architecture
+
+Decisions approved on 2026-12-26:
+
+- **Development:** Roblox Studio + OpenCode, with ChatGPT optional.
+- **Map style:** real Lahore geographic layout with simplified Roblox terrain.
+- **Ownership:** the owner's personal Roblox account.
+- **Devices:** PC + Mobile for Milestone 1.
+- **Regions:** one Roblox experience with separate regional places; Lahore is Phase 1.
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the regional plan, service
+boundaries, profile evolution and streaming rules.
 
 ## Milestone 1 baseline
 
@@ -96,6 +110,7 @@ StarterGui
 
 ## Setup and testing
 
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — approved regional architecture and phased service plan.
 - [`docs/SETUP.md`](docs/SETUP.md) — what is configured and the remaining manual Studio/GitHub steps.
 - [`tests/TESTING.md`](tests/TESTING.md) — multiplayer, economy, cooldown, mobile and security test checklist.
 
