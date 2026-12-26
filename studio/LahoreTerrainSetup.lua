@@ -23,8 +23,8 @@ fill("South grass outskirts", Vector3.new(0, -12, -(EDGE + WIDTH / 2)), Vector3.
 fill("West grass outskirts", Vector3.new(-(EDGE + WIDTH / 2), -12, 0), Vector3.new(WIDTH, HEIGHT, CITY), Enum.Material.Grass)
 fill("East grass outskirts", Vector3.new(EDGE + WIDTH / 2, -12, 0), Vector3.new(WIDTH, HEIGHT, CITY), Enum.Material.Grass)
 -- Stylized water placeholders outside the city edge; not surveyed geographic alignments.
-fill("Ravi-inspired water corridor", Vector3.new(-700, -2, 0), Vector3.new(72, 8, OUTER * 2), Enum.Material.Water)
-fill("Canal-inspired water corridor", Vector3.new(700, -2, 0), Vector3.new(28, 8, OUTER * 2), Enum.Material.Water)
+fill("Ravi-inspired water corridor", Vector3.new(-700, -4, 0), Vector3.new(72, 8, OUTER * 2), Enum.Material.Water)
+fill("Canal-inspired water corridor", Vector3.new(700, -4, 0), Vector3.new(28, 8, OUTER * 2), Enum.Material.Water)
 local hills = {
  { position = Vector3.new(-360, 8, 700), radius = 58 },
  { position = Vector3.new(360, 8, 700), radius = 72 },
