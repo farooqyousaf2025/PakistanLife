@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "geospatial"))
 from validate_lahore_central import Validation
+from build_lahore_central_overture import confidence_passes
 
 
 class CentralLahoreValidatorTests(unittest.TestCase):
@@ -93,6 +94,17 @@ class CentralLahoreValidatorTests(unittest.TestCase):
         self.write_json("manifest.json", manifest)
         self.check.validate_manifest(self.folder / "manifest.json")
         self.assertTrue(any("valid longitude/latitude bounds" in e for e in self.check.errors))
+
+
+class OvertureConfidenceFilterTests(unittest.TestCase):
+    def test_accepts_finite_numeric_confidence_at_or_above_threshold(self):
+        self.assertTrue(confidence_passes(0.55, 0.55))
+        self.assertTrue(confidence_passes(0.91, 0.55))
+
+    def test_rejects_low_missing_nonnumeric_and_nonfinite_confidence(self):
+        for value in (0.54, None, "0.99", float("nan"), float("inf"), True):
+            with self.subTest(confidence=value):
+                self.assertFalse(confidence_passes(value, 0.55))
 
 
 if __name__ == "__main__":
