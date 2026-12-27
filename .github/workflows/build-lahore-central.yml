@@ -1,0 +1,77 @@
+name: Build Central Lahore map data (Overture)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/lahore-central-roads-places
+    paths:
+      - "tools/geospatial/build_lahore_central_overture.py"
+      - "tools/geospatial/central_geojson_to_luau.py"
+      - "tools/geospatial/validate_lahore_central.py"
+      - ".github/workflows/build-lahore-central.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: central-lahore-map-build
+  cancel-in-progress: false
+
+jobs:
+  build-central-lahore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Overture extraction dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install overturemaps pyproj
+          overturemaps --help
+
+      - name: Extract Overture Central Lahore roads and places
+        run: |
+          python tools/geospatial/build_lahore_central_overture.py \
+            --output build/lahore_central \
+            --max-roads 30000 \
+            --max-places 1500 \
+            --min-place-confidence 0.55
+
+      - name: Validate extracted GIS data
+        run: |
+          python tools/geospatial/validate_lahore_central.py \
+            --input build/lahore_central \
+            --report build/lahore_central/validation-report.json
+
+      - name: Generate Roblox Luau modules
+        run: |
+          python tools/geospatial/central_geojson_to_luau.py \
+            --input build/lahore_central \
+            --output build/GeneratedLahoreCentral
+          python -m py_compile \
+            tools/geospatial/build_lahore_central_overture.py \
+            tools/geospatial/central_geojson_to_luau.py \
+            tools/geospatial/validate_lahore_central.py
+
+      - name: Upload Central Lahore build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pakistan-life-central-lahore-overture
+          path: |
+            build/lahore_central/roads.geojson
+            build/lahore_central/places.geojson
+            build/lahore_central/manifest.json
+            build/lahore_central/ATTRIBUTION.txt
+            build/lahore_central/validation-report.json
+            build/GeneratedLahoreCentral/
+          if-no-files-found: error
+          retention-days: 14

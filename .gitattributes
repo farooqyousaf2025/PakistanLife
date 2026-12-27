@@ -1,0 +1,6 @@
+# Large geospatial source and generated datasets are stored with Git LFS.
+data/source/osm/** filter=lfs diff=lfs merge=lfs -text
+data/source/dem/** filter=lfs diff=lfs merge=lfs -text
+data/processed/geojson/** filter=lfs diff=lfs merge=lfs -text
+data/processed/roblox/** filter=lfs diff=lfs merge=lfs -text
+data/archives/** filter=lfs diff=lfs merge=lfs -text
