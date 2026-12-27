@@ -15,7 +15,7 @@ local importer = require(
 
 local model, stats = importer.Preview(featureData, {
 	PreviewName = "LahoreCentralPreview",
-	MaxInstances = 5000,
+	MaxInstances = 6500,
 	MaxRoadSegments = 4500,
 	MaxPlaces = 500,
 })
