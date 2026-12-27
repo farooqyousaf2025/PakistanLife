@@ -1,0 +1,74 @@
+# Central Lahore preview — Studio validation evidence
+
+Captured **2026-12-27** on Windows PC in **Roblox Studio** from a clean
+`rojo build default.project.json` place (no Studio-owned `Workspace.World`).
+Branch: `feature/lahore-central-buildings-preview` (draft PR #18).
+
+These are **technical validation results**. They are not the project owner's visual
+approval; issues #16/#17 stay open and gameplay issues #10–#15 stay blocked until the
+owner explicitly approves the preview.
+
+## What was run
+
+1. `studio-tools/ImportLahoreCentralCityPreview.lua` in the Studio Command Bar.
+2. `studio-tools/ImportLahoreCentralLandmarksPreview.lua` in the Studio Command Bar.
+3. Both scripts a second time (replacement / duplicate check).
+4. Play (F5) in the clean preview-only place (existing startup behaviour check).
+
+## Results
+
+| Check | Result |
+| --- | --- |
+| City preview `Workspace.LahoreCentralPreview` | Created: `Ground`, `MajorRoads`, `ImportantPlaces`, `Buildings` |
+| Ground tiles | 20 (4×5 tiles covering `x -4480..3480`, `z -3920..4580`) |
+| Road segments | 4,500 actual parts; measured bounds `x -4455..3442`, `z -3894..4536` |
+| Important places | 500 markers + 500 compact billboard labels |
+| Building proxies | 5,912, `CanCollide = false` on all of them (0 colliding) |
+| Generated city instances | 11,932 parts/labels (+4 folders = 11,936 descendants) |
+| Landmark preview `Workspace.LahoreCentralLandmarksPreview` | 50 landmark models, 1,087 descendants |
+| Place labels | 500 labels, 130×26 px, not always-on-top, 350-stud range (0 oversized) |
+| `Workspace.World` | Absent before, after, and during the test; never created or modified |
+| Second run of both importers | Only the 2 named preview models exist; counts unchanged; no duplicates |
+| Play test output | `[PakistanLife] Server bootstrap complete (v0.1.0).` and session-only profile loaded |
+| Play test mission service | `[PakistanLife] MissionService could not find Workspace.World; delivery terminal was not created.` (expected in preview-only place) |
+
+## Screenshots
+
+- `01-overview.png` — whole-city top-down overview showing the full ground extent,
+  building proxies and road network across the whole map.
+- `02-center.png` — central Lahore top-down view (roads and building massing).
+- `03-east.png` — eastern extent; roads and buildings reach the ground edge.
+- `04-south.png` — southern extent; roads and buildings reach the ground edge.
+- `05-west.png` — western extent; roads and buildings reach the ground edge.
+- `06-badshahi-landmark.png` — Badshahi Mosque landmark archetype with compact place
+  labels (after the label readability fix).
+- `07-studio-bootstrap-play.png` — Play mode: HUD, spawn, bootstrap profile line and
+  the expected `MissionService` warning with no `Workspace.World`.
+- `08-second-run-checks.png` — Output after the second run of both importers.
+
+## Observations for owner review
+
+- The road budget renders a spatially distributed subset of the 30,061 generated
+  segments (4,500 parts across 62 of 64 grid cells, weighted to
+  motorway/trunk/primary/secondary/tertiary). Tertiary streets are therefore sparse, and
+  roads are simple Parts without junction meshes or terrain draping.
+- At far zoom the 4×5 ground ends in the default sky/void at the map edges. This is
+  expected for a finite preview ground; the dataset itself sits fully on the tiles.
+- Landmark models are simplified archetype massings with visual-estimate heights, not
+  surveyed replicas. For example, Badshahi Mosque is an inset red-sandstone prayer hall
+  with a dome and two minarets sitting on a generic 96×96 building proxy slab; the
+  current landmark pass is recognisably stylised rather than architecturally detailed.
+- Place labels now stay compact and do not cover landmarks, but in dense areas several
+  labels can still appear close together at street level.
+- Existing HUD copy still says `Delivery office ready: earn PKR 500.` during the Play
+  test even though no terminal is created without `Workspace.World`. This is pre-existing
+  gameplay/HUD copy, intentionally not changed during the preview gate; it should be
+  revisited with the gameplay work after the preview is approved.
+- `luau-lsp analyze` has not been re-run after the preview changes; tests, `luau-compile
+  --only-parse` and `rojo build` were used for this pass.
+
+## Owner approval
+
+- [ ] Owner has reviewed the Studio preview and screenshots.
+- [ ] Owner explicitly approves the Central Lahore preview (then gameplay issues
+      #10–#15 may be planned; PR #8/#18 still must not be merged without approval).

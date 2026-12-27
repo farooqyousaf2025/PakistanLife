@@ -225,10 +225,11 @@ local function buildPlace(parent, feature, counters, options)
 
     local billboard = Instance.new("BillboardGui")
     billboard.Name = "PlaceLabel"
-    billboard.Size = UDim2.fromOffset(220, 42)
+    -- Keep labels compact and local so 500 place names do not cover landmarks or the city view.
+    billboard.Size = UDim2.fromOffset(130, 26)
     billboard.StudsOffset = Vector3.new(0, 3, 0)
-    billboard.AlwaysOnTop = true
-    billboard.MaxDistance = 900
+    billboard.AlwaysOnTop = false
+    billboard.MaxDistance = 350
     billboard.Parent = marker
 
     local label = Instance.new("TextLabel")

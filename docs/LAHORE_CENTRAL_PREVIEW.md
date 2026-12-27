@@ -9,6 +9,11 @@ publish changes to the live game.
 approved by the project owner before gameplay work (issues #10–#15) starts. Keep PR #8
 open and unmerged, and never modify `Workspace.World`, while the preview is under review.
 
+Technical Studio validation evidence (import counts, replacement check, screenshots and
+observations from 2026-12-27) is recorded in
+[`docs/preview-evidence/README.md`](preview-evidence/README.md). Owner approval is still
+pending.
+
 ## Scope
 
 - Initial WGS84 extent: west 74.280, south 31.460, east 74.420, north 31.600.
@@ -178,7 +183,9 @@ https://docs.overturemaps.org/guides/transportation/.
 - A few generated road records extend outside the initial bbox; the expanded ground
   covers them, but the bbox itself has not been widened yet.
 - Place markers and labels, and the landmark models, are temporary preview
-  representations, not final assets.
+  representations, not final assets. Place labels are compact (130x26 px), respect
+  depth (not always-on-top) and only show within 350 studs so they do not cover
+  landmarks and roads during review.
 - The original `docs/SETUP.md` delivery-terminal flow requires a Studio-owned
   `Workspace.World`; the preview-only place has no `World`, so `MissionService` logs a
   warning and does not create the terminal until gameplay is approved.

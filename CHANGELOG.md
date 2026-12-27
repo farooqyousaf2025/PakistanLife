@@ -17,7 +17,9 @@ Milestone 1 implementation pass (Lahore prototype scripts):
   road budget is distributed over an 8x8 grid and prioritised by road class
   (motorway, trunk, primary, secondary, tertiary) so the full Central Lahore extent is
   covered instead of truncating at the start of the source order. Ground bounds were
-  expanded to cover the entire generated road extent.
+  expanded to cover the entire generated road extent. Place labels were reduced to
+  compact 130x26 px billboards with depth occlusion and a 350-stud range so 500 names
+  no longer cover landmarks and the city view during Studio review.
 - `LahoreLandmarkImporter.lua`: creates/replaces only `Workspace.LahoreCentralLandmarksPreview`
   with 50 landmark archetype models (footprint outlines, domes, minarets, gates, towers and
   civic blocks); heights are visual estimates, not surveys.
@@ -28,6 +30,9 @@ Milestone 1 implementation pass (Lahore prototype scripts):
   `tools/elevation/prepare_lahore_heightmap.py` with its metadata schema.
 - `.gitignore` now ignores `*.rbxl.lock` and Python `__pycache__`/`*.pyc`; the previously
   tracked `PakistanLife.rbxl.lock` was removed from the repository.
+- Studio validation evidence for the Central Lahore preview in `docs/preview-evidence/`
+  (screenshots and result notes from a clean Rojo-built place, 2026-12-27). Owner visual
+  approval is still pending.
 
 ### Removed
 
