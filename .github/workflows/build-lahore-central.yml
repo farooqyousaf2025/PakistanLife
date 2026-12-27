@@ -1,4 +1,4 @@
-name: Build Central Lahore map data
+name: Build Central Lahore map data (Overture)
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches:
       - feature/lahore-central-roads-places
     paths:
-      - "tools/geospatial/build_lahore_central_gdal.py"
+      - "tools/geospatial/build_lahore_central_overture.py"
       - "tools/geospatial/central_geojson_to_luau.py"
       - "tools/geospatial/validate_lahore_central.py"
       - ".github/workflows/build-lahore-central.yml"
@@ -29,31 +29,22 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.11"
           cache: pip
 
-      - name: Install GDAL
+      - name: Install Overture extraction dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes gdal-bin
-          ogr2ogr --version
+          python -m pip install --upgrade pip
+          python -m pip install overturemaps pyproj
+          overturemaps --help
 
-      - name: Download current Pakistan OpenStreetMap extract
+      - name: Extract Overture Central Lahore roads and places
         run: |
-          mkdir -p build/source build/lahore_central
-          curl --fail --location --retry 3 --retry-delay 5 \
-            https://download.geofabrik.de/asia/pakistan-latest.osm.pbf \
-            --output build/source/pakistan-latest.osm.pbf
-          ls -lh build/source/pakistan-latest.osm.pbf
-          sha256sum build/source/pakistan-latest.osm.pbf
-
-      - name: Extract Central Lahore roads and named places
-        run: |
-          python tools/geospatial/build_lahore_central_gdal.py \
-            --pbf build/source/pakistan-latest.osm.pbf \
+          python tools/geospatial/build_lahore_central_overture.py \
             --output build/lahore_central \
             --max-roads 30000 \
-            --max-places 1500
+            --max-places 1500 \
+            --min-place-confidence 0.55
 
       - name: Validate extracted GIS data
         run: |
@@ -67,14 +58,14 @@ jobs:
             --input build/lahore_central \
             --output build/GeneratedLahoreCentral
           python -m py_compile \
-            tools/geospatial/build_lahore_central_gdal.py \
+            tools/geospatial/build_lahore_central_overture.py \
             tools/geospatial/central_geojson_to_luau.py \
             tools/geospatial/validate_lahore_central.py
 
       - name: Upload Central Lahore build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: pakistan-life-central-lahore-map
+          name: pakistan-life-central-lahore-overture
           path: |
             build/lahore_central/roads.geojson
             build/lahore_central/places.geojson
