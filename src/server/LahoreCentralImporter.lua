@@ -7,7 +7,9 @@ local Importer = {}
 
 local DEFAULTS = {
     PreviewName = "LahoreCentralPreview",
-    MaxInstances = 5000,
+    -- 4,500 road Parts + up to 500 places (3 Instances each) = 6,000.
+    -- Leave headroom for folders/model and Roblox Studio inspection.
+    MaxInstances = 6500,
     MaxRoadSegments = 4500,
     MaxPlaces = 500,
 }
