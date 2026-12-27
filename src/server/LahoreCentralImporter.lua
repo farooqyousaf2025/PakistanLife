@@ -38,7 +38,7 @@ end
 
 local function addRoad(parent, feature, a, b, counters, options)
     if counters.Roads >= options.MaxRoadSegments
-        or counters.Instances >= options.MaxInstances then
+        or counters.Instances + 1 > options.MaxInstances then
         return false
     end
     if type(a) ~= "table" or type(b) ~= "table" then return true end
@@ -83,8 +83,9 @@ local function buildRoad(parent, feature, counters, options)
 end
 
 local function buildPlace(parent, feature, counters, options)
+    -- A place creates three Instances: marker, BillboardGui, and TextLabel.
     if counters.Places >= options.MaxPlaces
-        or counters.Instances >= options.MaxInstances then
+        or counters.Instances + 3 > options.MaxInstances then
         return
     end
     local point = feature.points and feature.points[1]
@@ -124,7 +125,7 @@ local function buildPlace(parent, feature, counters, options)
     label.Parent = billboard
 
     counters.Places += 1
-    counters.Instances += 1
+    counters.Instances += 3
 end
 
 function Importer.Preview(featureData, userOptions)
@@ -133,12 +134,10 @@ function Importer.Preview(featureData, userOptions)
         if options[key] ~= nil then options[key] = value end
     end
 
-    local old = Workspace:FindFirstChild(options.PreviewName)
-    if old then old:Destroy() end
-
+    -- Build off-Workspace first. The previous preview remains intact if
+    -- generation fails before the final swap.
     local model = Instance.new("Model")
     model.Name = options.PreviewName
-    model.Parent = Workspace
 
     local roads = Instance.new("Folder")
     roads.Name = "MajorRoads"
@@ -168,6 +167,12 @@ function Importer.Preview(featureData, userOptions)
     model:SetAttribute("RoadSegments", counters.Roads)
     model:SetAttribute("ImportantPlaces", counters.Places)
     model:SetAttribute("GeneratedInstances", counters.Instances)
+
+    -- Replace only the named preview after the new model is fully built.
+    local old = Workspace:FindFirstChild(options.PreviewName)
+    if old then old:Destroy() end
+    model.Parent = Workspace
+
     return model, counters
 end
 
