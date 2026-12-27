@@ -1,8 +1,8 @@
 # Central Lahore roads-and-places preview
 
-This is a separate, lightweight v1 GIS path for Pakistan Life. It intentionally
-imports only major roads and named important places. It does not replace the
-existing full Lahore pipeline or alter `Workspace.World`.
+This is the sole active Lahore map-preview pipeline for Pakistan Life's current
+map-first phase. It intentionally imports only major roads and named important
+places. It does not alter `Workspace.World` or publish changes to the live game.
 
 ## Scope
 
