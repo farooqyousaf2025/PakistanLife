@@ -1,16 +1,14 @@
 # Central Lahore roads-and-places preview
 
 This is the sole active Lahore map-preview pipeline for Pakistan Life's current
-map-first phase. It intentionally imports only major roads and named important
-places. It does not alter `Workspace.World` or publish changes to the live game.
+map-first phase. It imports major roads and named important places only. It
+does not alter `Workspace.World` or publish changes to the live game.
 
 ## Scope
 
 - Initial WGS84 extent: west 74.280, south 31.460, east 74.420, north 31.600.
 - Road classes: motorway, trunk, primary, secondary and tertiary (including links).
-- Places: named OSM POIs with a supported place tag (amenity, historic, tourism,
-  leisure, shop, railway, public transport, office, healthcare, university,
-  building or man-made).
+- Places: named Overture place records, filtered by confidence and spatial deduplication.
 - Local projection: Lahore-centred azimuthal equidistant, metres.
 - Roblox scale: 0.5 studs per metre.
 - Generated preview name: `Workspace.LahoreCentralPreview`.
@@ -18,43 +16,64 @@ places. It does not alter `Workspace.World` or publish changes to the live game.
 The bbox is an initial gameplay scope, not an official administrative boundary.
 Review the output and adjust the bbox if a required landmark lies outside it.
 
-## Cloud build (works from Android)
+## Primary source: Overture Maps
 
 The GitHub Actions workflow `.github/workflows/build-lahore-central.yml`
-downloads the current Geofabrik Pakistan OSM extract, builds the Central Lahore
-roads-and-places GeoJSON, runs the standard-library validator, and generates
-the Luau modules. It does not commit generated map data or modify the Roblox
-place.
+uses the official Overture Maps Python CLI to download only the Central Lahore
+bounding box for transportation segments and places. It normalizes both layers
+to local AEQD metres, validates the GeoJSON, generates Luau modules, and uploads
+a 14-day artifact. It does not download the full Pakistan OSM PBF and does not
+commit generated map data.
+
+Overture is a unified multi-source map dataset, not a completely OSM-independent
+replacement. Overture's transportation theme includes OpenStreetMap, TomTom,
+and other regional sources, and its transportation layer is published under
+ODbL. Overture's Places theme is globally available, but its documentation
+notes duplicate records, junk records, and incomplete properties. The extractor
+therefore applies a default confidence threshold of 0.55 and a simple
+name-and-distance deduplication pass. These filters reduce, but do not eliminate,
+incorrect records. See:
+- https://docs.overturemaps.org/guides/transportation/
+- https://docs.overturemaps.org/guides/places/
+- https://docs.overturemaps.org/attribution/
+
+The raw Overture GeoJSON downloads are retained temporarily in the workflow
+workspace under `_overture_raw`; they are not included in the published
+artifact. The normalized GeoJSON preserves Overture source IDs and source
+metadata where available. Check per-feature source/license metadata and the
+current Overture licensing guidance before redistribution of derived datasets.
+
+## Cloud build (works from Android)
 
 The workflow runs when its pipeline files change on
 `feature/lahore-central-roads-places`, and it can also be started manually:
 
 1. Open the repository on GitHub.
 2. Open **Actions**.
-3. Select **Build Central Lahore map data**.
-4. Choose **Run workflow** and branch
-   `feature/lahore-central-roads-places`.
+3. Select **Build Central Lahore map data (Overture)**.
+4. Choose **Run workflow** and branch `feature/lahore-central-roads-places`.
 5. Open the completed run and download the
-   `pakistan-life-central-lahore-map` artifact.
+   `pakistan-life-central-lahore-overture` artifact.
 
 The artifact contains roads.geojson, places.geojson, the extraction manifest,
-OSM attribution, the validation report, and the generated Luau modules. It is
-retained for 14 days. A failed extraction or validation stops the workflow
-before Luau generation and artifact upload.
+Overture attribution, the validation report, and generated Luau modules. It is
+retained for 14 days. A failed extraction or validation stops Luau generation
+and artifact upload.
 
-This cloud build can be initiated and downloaded from Android. Roblox Studio
+The cloud build can be initiated and downloaded from Android. Roblox Studio
 preview inspection, Rojo project integration, and approval of changes to the
 live world still require the development PC.
 
 ## Windows PowerShell
 
-Run from `C:\RobloxProjects\PakistanLife`:
+Install the Overture client and projection dependency in your GIS virtual
+environment, then run from `C:\RobloxProjects\PakistanLife`:
 
 ```powershell
-$P = "C:\PakistanLifeData\source\osm\pakistan-latest.osm.pbf"
-$OUT = "C:\PakistanLifeData\lahore_central"
-& "C:\PakistanLifeData\gis-venv\Scripts\python.exe" tools\geospatial\build_lahore_central.py --pbf $P --output $OUT
-if ($LASTEXITCODE -ne 0) { throw "Central Lahore extraction failed. Do not continue." }
+& "C:\PakistanLifeData\gis-venv\Scripts\python.exe" -m pip install overturemaps pyproj
+$OUT = "C:\PakistanLifeData\lahore_central_overture"
+& "C:\PakistanLifeData\gis-venv\Scripts\python.exe" tools\geospatial\build_lahore_central_overture.py --output $OUT --max-roads 30000 --max-places 1500 --min-place-confidence 0.55
+if ($LASTEXITCODE -ne 0) { throw "Overture extraction failed. Do not continue." }
 & "C:\PakistanLifeData\gis-venv\Scripts\python.exe" tools\geospatial\validate_lahore_central.py --input $OUT --report "$OUT\validation-report.json"
 if ($LASTEXITCODE -ne 0) { throw "Central Lahore GIS validation failed. Do not generate Luau modules." }
 & "C:\PakistanLifeData\gis-venv\Scripts\python.exe" tools\geospatial\central_geojson_to_luau.py --input $OUT --output "src\shared\GeneratedLahoreCentral"
@@ -62,11 +81,9 @@ if ($LASTEXITCODE -ne 0) { throw "Central Lahore Luau generation failed." }
 rojo build default.project.json --output "C:\PakistanLifeData\PakistanLife-central-validation.rbxl"
 ```
 
-The converter writes generated Luau modules to src\shared\GeneratedLahoreCentral,
-which is part of the Rojo project tree. Run the converter only after extraction
-and validation succeed. Inspect the generated files before running the Rojo
-build. Keep the source PBF and intermediate GeoJSON outside Git; only the
-scripts and documentation belong in Git.
+Run the converter only after extraction and validation succeed. Inspect the
+generated files before the Rojo build. Keep raw source and intermediate data
+outside Git unless a deliberate Git LFS data-storage decision is made.
 
 ## Studio preview
 
@@ -85,20 +102,27 @@ print("Existing World preserved:", workspace:FindFirstChild("World") ~= nil)
 This script replaces only `Workspace.LahoreCentralPreview`. It does not replace
 `Workspace.World`, publish the experience, or modify DataStores.
 
-## Attribution
+## Attribution and licensing
 
-© OpenStreetMap contributors. OSM data is available under the Open Database
-License (ODbL). Display attribution in the game and comply with ODbL terms:
-https://www.openstreetmap.org/copyright
+Attribute Overture Maps Foundation and OpenStreetMap contributors where
+required by the source licenses. The transportation layer is ODbL; comply with
+ODbL attribution and applicable database-share-alike obligations. Overture
+provides current attribution guidance at
+https://docs.overturemaps.org/attribution/ and transportation licensing at
+https://docs.overturemaps.org/guides/transportation/.
 
 ## Known limitations
 
-- The POI output depends on names and tags present in the downloaded OSM extract.
-  A landmark can be missing if it is not mapped as a named POI.
-- Roads are rendered as simple segment Parts, not a junction mesh or terrain-draped
-  road surface.
+- Overture places coverage and property completeness vary by location. The
+  confidence score measures existence confidence, not positional accuracy.
+- Confidence filtering and spatial deduplication do not guarantee every POI is
+  correct; important landmarks should be checked against local authoritative
+  sources before final game placement.
+- The preview includes named road segments and point places only; it does not
+  yet include building footprints, detailed road meshes, or terrain.
+- Roads are rendered as simple segment Parts, not junction meshes or
+  terrain-draped road surfaces.
 - Place markers and labels are temporary preview representations, not final 3D
   landmark assets.
-- The PBF extraction, Luau generation, Rojo build and visual Studio test must be
-  run on the development PC. They have not been executed by this GitHub-only
-  change.
+- The GitHub cloud build does not modify the Roblox place or the user's PC.
+  Visual Studio testing and approval are still required.
