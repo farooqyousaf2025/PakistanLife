@@ -8,6 +8,35 @@ Milestone 1 implementation pass (Lahore prototype scripts):
 
 ### Added
 
+- Central Lahore GIS preview pipeline (active map pipeline): Overture Maps extraction,
+  GeoJSON/manifest validator with unit tests, CI workflows
+  (`build-lahore-central.yml`, `lahore-central-validation.yml`), and generated Luau
+  modules for roads, places, building massing proxies and landmarks.
+- `LahoreCentralImporter.lua`: creates/replaces only `Workspace.LahoreCentralPreview`
+  (ground 4x5 tiles, major roads, important places and building proxies). The 4,500-segment
+  road budget is distributed over an 8x8 grid and prioritised by road class
+  (motorway, trunk, primary, secondary, tertiary) so the full Central Lahore extent is
+  covered instead of truncating at the start of the source order. Ground bounds were
+  expanded to cover the entire generated road extent.
+- `LahoreLandmarkImporter.lua`: creates/replaces only `Workspace.LahoreCentralLandmarksPreview`
+  with 50 landmark archetype models (footprint outlines, domes, minarets, gates, towers and
+  civic blocks); heights are visual estimates, not surveys.
+- `studio-tools/ImportLahoreCentralCityPreview.lua`,
+  `studio-tools/ImportLahoreCentralLandmarksPreview.lua` and
+  `studio-tools/ImportLahoreCentralPreview.lua` Studio Command Bar preview scripts.
+- `tools/geospatial/overture_landmarks_to_luau.py`, building conversion tools, and
+  `tools/elevation/prepare_lahore_heightmap.py` with its metadata schema.
+- `.gitignore` now ignores `*.rbxl.lock` and Python `__pycache__`/`*.pyc`; the previously
+  tracked `PakistanLife.rbxl.lock` was removed from the repository.
+
+### Removed
+
+- Legacy procedural `src/server/LahoreWorldGenerator.lua` and the world-generation call in
+  `Main.server.lua`. `Workspace.World` is never created or modified by the current code;
+  the preview importers only write their own preview models.
+
+### Initial Milestone 1 pass (historical; the map generator below was later removed)
+
 - `LahoreWorldGenerator` ModuleScript: opt-in procedural Lahore blockout (ground, main
   roads, side streets, placeholder buildings, landmark blocks, spawn pad and a clear plot
   for the delivery terminal). It only runs when `Workspace.World` is missing and never
@@ -46,8 +75,9 @@ Milestone 1 implementation pass (Lahore prototype scripts):
 ### Not included yet
 
 - Driveable car and motorcycle prototypes.
-- Real Lahore geographic layout, terrain and detailed landmark models (generated blocks
-  are placeholders only).
+- Roblox Studio visual approval of the Central Lahore preview (release gate; gameplay
+  issues #10–#15 stay blocked until the owner approves the preview).
+- Terrain, detailed landmark assets, and gameplay integration with the preview map.
 - Session locking and other production-hardening beyond the current retry/sanitise layer.
 
 ## [0.1.0] - 2026-12-26

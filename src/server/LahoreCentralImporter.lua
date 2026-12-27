@@ -13,6 +13,35 @@ local DEFAULTS = {
     MaxBuildings = 6000,
 }
 
+-- Ground covers the full generated dataset (roads, places and buildings) plus a small
+-- margin. 4x5 tiles keep every BasePart below Roblox's 2048-stud size limit.
+local GROUND_COLUMNS = 4
+local GROUND_ROWS = 5
+local GROUND_BOUNDS = {
+    minX = -4480,
+    maxX = 3480,
+    minZ = -3920,
+    maxZ = 4580,
+}
+
+-- The road budget is spread over an 8x8 grid so every part of Central Lahore receives
+-- roads instead of stopping partway through the source feature order.
+local ROAD_GRID_COLUMNS = 8
+local ROAD_GRID_ROWS = 8
+local ROAD_CLASS_PRIORITY = {
+    motorway = 1,
+    motorway_link = 1,
+    trunk = 2,
+    trunk_link = 2,
+    primary = 3,
+    primary_link = 3,
+    secondary = 4,
+    secondary_link = 4,
+    tertiary = 5,
+    tertiary_link = 5,
+}
+local DEFAULT_ROAD_PRIORITY = 6
+
 local function makePart(parent, name, size, cf, color, material)
     local part = Instance.new("Part")
     part.Name = name
@@ -29,14 +58,13 @@ local function makePart(parent, name, size, cf, color, material)
 end
 
 local function buildGround(parent, counters, options)
-    -- AEQD-projected Central Lahore bbox, scaled at exactly 0.5 studs/metre.
-    -- 4x4 tiles keep each BasePart below Roblox's 2048-stud size limit.
-    local minX, maxX = -3739.94, 2913.06
-    local minZ, maxZ = -3347.70, 4414.31
-    local tileX = (maxX - minX) / 4
-    local tileZ = (maxZ - minZ) / 4
-    for ix = 0, 3 do
-        for iz = 0, 3 do
+    -- AEQD-projected Central Lahore extent, scaled at exactly 0.5 studs/metre.
+    local minX, maxX = GROUND_BOUNDS.minX, GROUND_BOUNDS.maxX
+    local minZ, maxZ = GROUND_BOUNDS.minZ, GROUND_BOUNDS.maxZ
+    local tileX = (maxX - minX) / GROUND_COLUMNS
+    local tileZ = (maxZ - minZ) / GROUND_ROWS
+    for ix = 0, GROUND_COLUMNS - 1 do
+        for iz = 0, GROUND_ROWS - 1 do
             if counters.Instances + 1 > options.MaxInstances then return end
             local x = minX + (ix + 0.5) * tileX
             local z = minZ + (iz + 0.5) * tileZ
@@ -62,20 +90,26 @@ local function roadWidth(feature)
     return 4.5
 end
 
-local function addRoad(parent, feature, a, b, counters, options)
-    if counters.Roads >= options.MaxRoadSegments
-        or counters.Instances + 1 > options.MaxInstances then
-        return false
-    end
-    if type(a) ~= "table" or type(b) ~= "table" then return true end
+local function roadPriority(feature)
+    return ROAD_CLASS_PRIORITY[tostring(feature.highway or "")] or DEFAULT_ROAD_PRIORITY
+end
+
+local function roadCellKey(midX, midZ)
+    local width = GROUND_BOUNDS.maxX - GROUND_BOUNDS.minX
+    local depth = GROUND_BOUNDS.maxZ - GROUND_BOUNDS.minZ
+    local column = math.clamp(math.floor((midX - GROUND_BOUNDS.minX) / width * ROAD_GRID_COLUMNS) + 1, 1, ROAD_GRID_COLUMNS)
+    local row = math.clamp(math.floor((midZ - GROUND_BOUNDS.minZ) / depth * ROAD_GRID_ROWS) + 1, 1, ROAD_GRID_ROWS)
+    return row * ROAD_GRID_COLUMNS + column
+end
+
+local function addRoad(parent, feature, a, b, counters, segmentIndex)
     local dx, dz = b[1] - a[1], b[2] - a[2]
     local length = math.sqrt(dx * dx + dz * dz)
-    if length < 1 then return true end
     local midX, midZ = (a[1] + b[1]) / 2, (a[2] + b[2]) / 2
     local cf = CFrame.new(midX, 0.25, midZ) * CFrame.Angles(0, -math.atan2(dz, dx), 0)
     makePart(
         parent,
-        "Road_" .. tostring(feature.id or (counters.Roads + 1)),
+        "Road_" .. tostring(feature.id or (counters.Roads + 1)) .. "_" .. tostring(segmentIndex),
         Vector3.new(length, 0.45, roadWidth(feature)),
         cf,
         Color3.fromRGB(55, 58, 62),
@@ -83,25 +117,90 @@ local function addRoad(parent, feature, a, b, counters, options)
     )
     counters.Roads += 1
     counters.Instances += 1
-    return true
 end
 
-local function buildRoad(parent, feature, counters, options)
-    local points = feature.points
-    if type(points) ~= "table" then return end
-    local previous = nil
-    for _, point in ipairs(points) do
-        if counters.Roads >= options.MaxRoadSegments
-            or counters.Instances >= options.MaxInstances then
-            return
+-- Collect every drawable road segment into grid cells, then spend the segment budget
+-- round-robin across cells. Inside each cell, higher-class and longer segments win.
+local function buildRoads(parent, features, counters, options)
+    local cells = {}
+    local sequence = 0
+
+    for _, feature in ipairs(features) do
+        local points = feature.points
+        if feature.layer == "roads" and type(points) == "table" then
+            local priority = roadPriority(feature)
+            local previous = nil
+            local segmentIndex = 0
+            for _, point in ipairs(points) do
+                if point == false then
+                    previous = nil
+                elseif type(point) == "table" and type(point[1]) == "number" and type(point[2]) == "number" then
+                    if previous ~= nil then
+                        local dx, dz = point[1] - previous[1], point[2] - previous[2]
+                        local length = math.sqrt(dx * dx + dz * dz)
+                        if length >= 1 then
+                            sequence += 1
+                            segmentIndex += 1
+                            local key = roadCellKey((previous[1] + point[1]) / 2, (previous[2] + point[2]) / 2)
+                            local list = cells[key]
+                            if list == nil then
+                                list = {}
+                                cells[key] = list
+                            end
+                            table.insert(list, {
+                                feature = feature,
+                                a = previous,
+                                b = point,
+                                priority = priority,
+                                length = length,
+                                order = sequence,
+                                segmentIndex = segmentIndex,
+                            })
+                        end
+                    end
+                    previous = point
+                else
+                    previous = nil
+                end
+            end
         end
-        if point == false then
-            previous = nil
-        elseif type(point) == "table" then
-            if previous and not addRoad(parent, feature, previous, point, counters, options) then
+    end
+
+    local keys = {}
+    for key in pairs(cells) do
+        table.insert(keys, key)
+    end
+    table.sort(keys)
+
+    for _, key in ipairs(keys) do
+        table.sort(cells[key], function(a, b)
+            if a.priority ~= b.priority then
+                return a.priority < b.priority
+            end
+            if a.length ~= b.length then
+                return a.length > b.length
+            end
+            return a.order < b.order
+        end)
+    end
+
+    local positions = {}
+    local picked = true
+    while picked do
+        picked = false
+        for _, key in ipairs(keys) do
+            if counters.Roads >= options.MaxRoadSegments
+                or counters.Instances + 1 > options.MaxInstances then
                 return
             end
-            previous = point
+            local list = cells[key]
+            local index = (positions[key] or 0) + 1
+            if index <= #list then
+                positions[key] = index
+                picked = true
+                local segment = list[index]
+                addRoad(parent, segment.feature, segment.a, segment.b, counters, segment.segmentIndex)
+            end
         end
     end
 end
@@ -218,21 +317,27 @@ function Importer.Preview(featureData, userOptions)
 
     local counters = {Roads = 0, Places = 0, Buildings = 0, Instances = 0}
     buildGround(ground, counters, options)
-    local seen = {}
 
+    -- Deduplicate features once so roads, places and buildings share the same view.
+    local seen = {}
+    local uniqueFeatures = {}
     for _, feature in ipairs(featureData) do
         local key = tostring(feature.layer) .. ":" .. tostring(feature.id or feature.name or "")
         if not seen[key] then
             seen[key] = true
-            if feature.layer == "roads" then
-                buildRoad(roads, feature, counters, options)
-            elseif feature.layer == "places" then
-                buildPlace(places, feature, counters, options)
-            elseif feature.layer == "buildings" then
-                buildBuilding(buildings, feature, counters, options)
-            end
+            table.insert(uniqueFeatures, feature)
         end
+    end
+
+    buildRoads(roads, uniqueFeatures, counters, options)
+
+    for _, feature in ipairs(uniqueFeatures) do
         if counters.Instances >= options.MaxInstances then break end
+        if feature.layer == "places" then
+            buildPlace(places, feature, counters, options)
+        elseif feature.layer == "buildings" then
+            buildBuilding(buildings, feature, counters, options)
+        end
     end
 
     model:SetAttribute("PreviewOnly", true)
