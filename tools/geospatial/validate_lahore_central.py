@@ -193,7 +193,7 @@ def main():
     if args.report:
         report_path = Path(args.report).expanduser().resolve()
         report_path.parent.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(rendered + "\\n", encoding="utf-8")
+        report_path.write_text(rendered + "\n", encoding="utf-8")
         print(f"Validation report written: {report_path}")
     return 0 if not check.errors else 1
 
