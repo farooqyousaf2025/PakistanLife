@@ -6,7 +6,7 @@ on:
     branches:
       - feature/lahore-central-roads-places
     paths:
-      - "tools/geospatial/build_lahore_central.py"
+      - "tools/geospatial/build_lahore_central_gdal.py"
       - "tools/geospatial/central_geojson_to_luau.py"
       - "tools/geospatial/validate_lahore_central.py"
       - ".github/workflows/build-lahore-central.yml"
@@ -32,13 +32,11 @@ jobs:
           python-version: "3.10"
           cache: pip
 
-      - name: Install GIS dependencies
+      - name: Install GDAL
         run: |
-          python -m pip install --upgrade pip
-          # Pyrosm 0.6.2's legacy pyrobuf build is incompatible with newer setuptools.
-          python -m pip install "setuptools==69.5.1" "wheel<1" "Cython<3"
-          python -m pip install --no-build-isolation pyrosm==0.6.2
-          python -m pip install geopandas pyproj shapely
+          sudo apt-get update
+          sudo apt-get install --yes gdal-bin
+          ogr2ogr --version
 
       - name: Download current Pakistan OpenStreetMap extract
         run: |
@@ -51,7 +49,7 @@ jobs:
 
       - name: Extract Central Lahore roads and named places
         run: |
-          python tools/geospatial/build_lahore_central.py \
+          python tools/geospatial/build_lahore_central_gdal.py \
             --pbf build/source/pakistan-latest.osm.pbf \
             --output build/lahore_central \
             --max-roads 30000 \
@@ -69,7 +67,7 @@ jobs:
             --input build/lahore_central \
             --output build/GeneratedLahoreCentral
           python -m py_compile \
-            tools/geospatial/build_lahore_central.py \
+            tools/geospatial/build_lahore_central_gdal.py \
             tools/geospatial/central_geojson_to_luau.py \
             tools/geospatial/validate_lahore_central.py
 
