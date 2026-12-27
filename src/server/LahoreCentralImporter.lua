@@ -1,4 +1,4 @@
--- Pakistan Life: Central Lahore roads-and-places preview importer.
+-- Pakistan Life: Central Lahore optimized roads, places and buildings preview.
 -- Creates/replaces only Workspace.LahoreCentralPreview.
 -- Does not modify Workspace.World or the existing LahoreGISPreview.
 
@@ -7,11 +7,10 @@ local Importer = {}
 
 local DEFAULTS = {
     PreviewName = "LahoreCentralPreview",
-    -- 4,500 road Parts + up to 500 places (3 Instances each) = 6,000.
-    -- Leave headroom for folders/model and Roblox Studio inspection.
-    MaxInstances = 6500,
+    MaxInstances = 19000,
     MaxRoadSegments = 4500,
     MaxPlaces = 500,
+    MaxBuildings = 12000,
 }
 
 local function makePart(parent, name, size, cf, color, material)
@@ -27,6 +26,31 @@ local function makePart(parent, name, size, cf, color, material)
     part.BottomSurface = Enum.SurfaceType.Smooth
     part.Parent = parent
     return part
+end
+
+local function buildGround(parent, counters, options)
+    -- AEQD-projected Central Lahore bbox, scaled at exactly 0.5 studs/metre.
+    -- 4x4 tiles keep each BasePart below Roblox's 2048-stud size limit.
+    local minX, maxX = -3739.94, 2913.06
+    local minZ, maxZ = -3347.70, 4414.31
+    local tileX = (maxX - minX) / 4
+    local tileZ = (maxZ - minZ) / 4
+    for ix = 0, 3 do
+        for iz = 0, 3 do
+            if counters.Instances + 1 > options.MaxInstances then return end
+            local x = minX + (ix + 0.5) * tileX
+            local z = minZ + (iz + 0.5) * tileZ
+            local tile = makePart(
+                parent, "Ground_" .. ix .. "_" .. iz,
+                Vector3.new(tileX + 1, 2, tileZ + 1),
+                CFrame.new(x, -1, z),
+                Color3.fromRGB(91, 119, 78),
+                Enum.Material.Grass
+            )
+            tile.CanCollide = true
+            counters.Instances += 1
+        end
+    end
 end
 
 local function roadWidth(feature)
@@ -74,10 +98,8 @@ local function buildRoad(parent, feature, counters, options)
         if point == false then
             previous = nil
         elseif type(point) == "table" then
-            if previous then
-                if not addRoad(parent, feature, previous, point, counters, options) then
-                    return
-                end
+            if previous and not addRoad(parent, feature, previous, point, counters, options) then
+                return
             end
             previous = point
         end
@@ -85,7 +107,6 @@ local function buildRoad(parent, feature, counters, options)
 end
 
 local function buildPlace(parent, feature, counters, options)
-    -- A place creates three Instances: marker, BillboardGui, and TextLabel.
     if counters.Places >= options.MaxPlaces
         or counters.Instances + 3 > options.MaxInstances then
         return
@@ -94,12 +115,9 @@ local function buildPlace(parent, feature, counters, options)
     if type(point) ~= "table" then return end
     local name = tostring(feature.name or feature.category or "Important Place")
     local marker = makePart(
-        parent,
-        "Place_" .. tostring(feature.id or (counters.Places + 1)),
-        Vector3.new(5, 2, 5),
-        CFrame.new(point[1], 2, point[2]),
-        Color3.fromRGB(255, 190, 55),
-        Enum.Material.Neon
+        parent, "Place_" .. tostring(feature.id or (counters.Places + 1)),
+        Vector3.new(5, 2, 5), CFrame.new(point[1], 2, point[2]),
+        Color3.fromRGB(255, 190, 55), Enum.Material.Neon
     )
     marker.Shape = Enum.PartType.Ball
     marker:SetAttribute("PlaceName", name)
@@ -130,26 +148,74 @@ local function buildPlace(parent, feature, counters, options)
     counters.Instances += 3
 end
 
+local function buildingColor(className)
+    local value = string.lower(tostring(className or ""))
+    if string.find(value, "commercial", 1, true) or string.find(value, "office", 1, true) then
+        return Color3.fromRGB(166, 166, 157)
+    elseif string.find(value, "industrial", 1, true) then
+        return Color3.fromRGB(133, 137, 129)
+    elseif string.find(value, "medical", 1, true) or string.find(value, "hospital", 1, true) then
+        return Color3.fromRGB(196, 190, 173)
+    elseif string.find(value, "education", 1, true) or string.find(value, "school", 1, true) then
+        return Color3.fromRGB(190, 169, 139)
+    elseif string.find(value, "religious", 1, true) or string.find(value, "mosque", 1, true) then
+        return Color3.fromRGB(174, 160, 133)
+    end
+    return Color3.fromRGB(181, 174, 158)
+end
+
+local function buildBuilding(parent, feature, counters, options)
+    if counters.Buildings >= options.MaxBuildings
+        or counters.Instances + 1 > options.MaxInstances then
+        return
+    end
+    local length = math.clamp(tonumber(feature.length) or 4, 2, 512)
+    local width = math.clamp(tonumber(feature.width) or 4, 2, 512)
+    local height = math.clamp(tonumber(feature.height) or 3, 2, 160)
+    local x, z = tonumber(feature.x), tonumber(feature.z)
+    if not x or not z then return end
+    local part = makePart(
+        parent,
+        "Building_" .. tostring(counters.Buildings + 1),
+        Vector3.new(length, height, width),
+        CFrame.new(x, height / 2, z) * CFrame.Angles(0, tonumber(feature.yaw) or 0, 0),
+        buildingColor(feature.class),
+        Enum.Material.Concrete
+    )
+    part.CanCollide = true
+    part:SetAttribute("SourceID", tostring(feature.id or "unknown"))
+    part:SetAttribute("BuildingClass", tostring(feature.class or "unclassified"))
+    part:SetAttribute("HeightSource", tostring(feature.heightSource or "estimated"))
+    part:SetAttribute("FootprintAreaM2", tonumber(feature.area) or 0)
+    part:SetAttribute("PreviewProxy", true)
+    counters.Buildings += 1
+    counters.Instances += 1
+end
+
 function Importer.Preview(featureData, userOptions)
     local options = table.clone(DEFAULTS)
     for key, value in pairs(userOptions or {}) do
         if options[key] ~= nil then options[key] = value end
     end
 
-    -- Build off-Workspace first. The previous preview remains intact if
-    -- generation fails before the final swap.
     local model = Instance.new("Model")
     model.Name = options.PreviewName
 
+    local ground = Instance.new("Folder")
+    ground.Name = "Ground"
+    ground.Parent = model
     local roads = Instance.new("Folder")
     roads.Name = "MajorRoads"
     roads.Parent = model
-
     local places = Instance.new("Folder")
     places.Name = "ImportantPlaces"
     places.Parent = model
+    local buildings = Instance.new("Folder")
+    buildings.Name = "Buildings"
+    buildings.Parent = model
 
-    local counters = {Roads = 0, Places = 0, Instances = 0}
+    local counters = {Roads = 0, Places = 0, Buildings = 0, Instances = 0}
+    buildGround(ground, counters, options)
     local seen = {}
 
     for _, feature in ipairs(featureData) do
@@ -160,6 +226,8 @@ function Importer.Preview(featureData, userOptions)
                 buildRoad(roads, feature, counters, options)
             elseif feature.layer == "places" then
                 buildPlace(places, feature, counters, options)
+            elseif feature.layer == "buildings" then
+                buildBuilding(buildings, feature, counters, options)
             end
         end
         if counters.Instances >= options.MaxInstances then break end
@@ -168,13 +236,13 @@ function Importer.Preview(featureData, userOptions)
     model:SetAttribute("PreviewOnly", true)
     model:SetAttribute("RoadSegments", counters.Roads)
     model:SetAttribute("ImportantPlaces", counters.Places)
+    model:SetAttribute("Buildings", counters.Buildings)
     model:SetAttribute("GeneratedInstances", counters.Instances)
 
     -- Replace only the named preview after the new model is fully built.
     local old = Workspace:FindFirstChild(options.PreviewName)
     if old then old:Destroy() end
     model.Parent = Workspace
-
     return model, counters
 end
 
