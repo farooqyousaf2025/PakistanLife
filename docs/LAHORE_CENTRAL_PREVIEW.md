@@ -26,6 +26,7 @@ Run from `C:\RobloxProjects\PakistanLife`:
 $P = "C:\PakistanLifeData\source\osm\pakistan-latest.osm.pbf"
 $OUT = "C:\PakistanLifeData\lahore_central"
 & "C:\PakistanLifeData\gis-venv\Scripts\python.exe" tools\geospatial\build_lahore_central.py --pbf $P --output $OUT
+if ($LASTEXITCODE -ne 0) { throw "Central Lahore extraction failed. Do not continue." }
 & "C:\PakistanLifeData\gis-venv\Scripts\python.exe" tools\geospatial\validate_lahore_central.py --input $OUT --report "$OUT\validation-report.json"
 if ($LASTEXITCODE -ne 0) { throw "Central Lahore GIS validation failed. Do not generate Luau modules." }
 & "C:\PakistanLifeData\gis-venv\Scripts\python.exe" tools\geospatial\central_geojson_to_luau.py --input $OUT --output "src\shared\GeneratedLahoreCentral"
@@ -33,9 +34,11 @@ if ($LASTEXITCODE -ne 0) { throw "Central Lahore Luau generation failed." }
 rojo build default.project.json --output "C:\PakistanLifeData\PakistanLife-central-validation.rbxl"
 ```
 
-Do not mirror generated files into the Rojo tree until extraction and conversion
-have completed and been inspected. Keep generated output and source PBF outside
-Git; only the scripts and documentation belong in Git.
+The converter writes generated Luau modules to src\shared\GeneratedLahoreCentral,
+which is part of the Rojo project tree. Run the converter only after extraction
+and validation succeed. Inspect the generated files before running the Rojo
+build. Keep the source PBF and intermediate GeoJSON outside Git; only the
+scripts and documentation belong in Git.
 
 ## Studio preview
 
