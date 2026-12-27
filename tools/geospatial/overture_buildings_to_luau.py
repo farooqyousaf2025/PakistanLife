@@ -15,6 +15,7 @@ from pathlib import Path
 
 from pyproj import Transformer
 from shapely.geometry import box, shape
+from shapely.affinity import scale as scale_geometry
 from shapely.ops import transform
 
 SCALE = 0.5
@@ -32,23 +33,38 @@ def stable_variation(value):
     return int.from_bytes(digest[:4], "big") / 0xFFFFFFFF
 
 
-def estimate_height(props, key):
+def estimate_height(props, key, footprint_area):
     raw = props.get("height")
     if isinstance(raw, (int, float)) and math.isfinite(raw) and 2.5 <= raw <= 250:
         return float(raw), "source_height"
     floors = props.get("num_floors")
     if isinstance(floors, (int, float)) and math.isfinite(floors) and 1 <= floors <= 80:
         return float(floors) * 3.2, "estimated_from_floors"
+
     kind = str(props.get("subtype") or props.get("class") or "").lower()
-    if kind in {"commercial", "university", "school", "college", "hospital", "apartments", "office"}:
-        base = 9.0
-    elif kind in {"house", "residential"}:
-        base = 6.0
+    variation = stable_variation(key)
+    if kind in {"house", "residential"}:
+        floors_est = 1 + int(variation * 3)
+    elif kind in {"commercial", "office", "apartments"}:
+        floors_est = 2 + int(variation * 5)
+    elif kind in {"university", "school", "college", "hospital"}:
+        floors_est = 2 + int(variation * 4)
     elif kind in {"mosque", "religious"}:
-        base = 8.0
+        floors_est = 1 + int(variation * 3)
     else:
-        base = 6.0
-    return base * (0.85 + stable_variation(key) * 0.5), "estimated_default"
+        # Most Overture records in this area have no class or height metadata.
+        # Use footprint area to vary plausible low-rise massing, not one shared height.
+        if footprint_area < 30:
+            floors_est = 1 + int(variation * 2)
+        elif footprint_area < 100:
+            floors_est = 1 + int(variation * 3)
+        elif footprint_area < 300:
+            floors_est = 2 + int(variation * 4)
+        elif footprint_area < 800:
+            floors_est = 2 + int(variation * 6)
+        else:
+            floors_est = 3 + int(variation * 7)
+    return floors_est * 3.2, "estimated_area_and_class"
 
 
 def rectangle_record(feature, clip_geometry, grid_bounds, grid_size):
@@ -80,6 +96,9 @@ def rectangle_record(feature, clip_geometry, grid_bounds, grid_size):
         if width_m < 2 or length_m < 2:
             return None
         cx, cz = rect.centroid.x, rect.centroid.y
+        # Shrink the oriented proxy slightly inside its source envelope to create
+        # visible separation between adjacent buildings in this low-poly preview.
+        proxy_rect = scale_geometry(rect, xfact=0.90, yfact=0.90, origin="centroid")
         minx, minz, maxx, maxz = grid_bounds
         gx = min(grid_size - 1, max(0, int((cx - minx) / max(maxx - minx, 1) * grid_size)))
         gz = min(grid_size - 1, max(0, int((cz - minz) / max(maxz - minz, 1) * grid_size)))
@@ -87,8 +106,8 @@ def rectangle_record(feature, clip_geometry, grid_bounds, grid_size):
         sources = props.get("sources") or []
         source_id = next((s.get("record_id") for s in sources if s.get("record_id")), None)
         key = source_id or f"{cx:.2f}:{cz:.2f}"
-        height_m, height_source = estimate_height(props, key)
         area = geom.area
+        height_m, height_source = estimate_height(props, key, area)
         importance = 0
         subtype = str(props.get("subtype") or "").lower()
         klass = str(props.get("class") or "").lower()
@@ -101,13 +120,57 @@ def rectangle_record(feature, clip_geometry, grid_bounds, grid_size):
         return {
             "cell": (gx, gz), "score": score, "id": key,
             "x": cx * SCALE, "z": cz * SCALE,
-            "length": length_m * SCALE, "width": width_m * SCALE,
+            "length": length_m * 0.90 * SCALE, "width": width_m * 0.90 * SCALE,
             "height": height_m * SCALE, "yaw": -math.atan2(dz, dx), "height_source": height_source,
+            "_proxy_polygon": proxy_rect,
             "class": klass or subtype or "unclassified",
             "area": area, "license": "ODbL-1.0",
         }
     except Exception:
         return None
+
+
+def filter_overlapping_proxies(records, max_buildings, overlap_threshold=0.20):
+    """Reject proxy rectangles that substantially overlap already selected proxies."""
+    accepted = []
+    spatial = defaultdict(list)
+    cell_size = 40.0
+
+    for record in records:
+        polygon = record["_proxy_polygon"]
+        minx, minz, maxx, maxz = polygon.bounds
+        keys = [
+            (gx, gz)
+            for gx in range(math.floor(minx / cell_size), math.floor(maxx / cell_size) + 1)
+            for gz in range(math.floor(minz / cell_size), math.floor(maxz / cell_size) + 1)
+        ]
+        nearby_ids = set()
+        for key in keys:
+            nearby_ids.update(spatial.get(key, []))
+
+        overlaps = False
+        for index in nearby_ids:
+            other = accepted[index]["_proxy_polygon"]
+            if not polygon.intersects(other):
+                continue
+            intersection_area = polygon.intersection(other).area
+            denominator = min(polygon.area, other.area)
+            if denominator > 0 and intersection_area / denominator > overlap_threshold:
+                overlaps = True
+                break
+        if overlaps:
+            continue
+
+        accepted_index = len(accepted)
+        accepted.append(record)
+        for key in keys:
+            spatial[key].append(accepted_index)
+        if len(accepted) >= max_buildings:
+            break
+
+    for record in accepted:
+        record.pop("_proxy_polygon", None)
+    return accepted
 
 
 def main():
@@ -151,7 +214,7 @@ def main():
     for cell in sorted(buckets):
         selected.extend(buckets[cell])
     selected.sort(key=lambda item: (item["score"], item["area"]), reverse=True)
-    selected = selected[:args.max_buildings]
+    selected = filter_overlapping_proxies(selected, args.max_buildings)
 
     rows = []
     for item in selected:
@@ -181,7 +244,8 @@ def main():
         "projection": CRS,
         "scale_studs_per_metre": SCALE,
         "representation": "minimum rotated rectangle massing proxy from clipped polygon footprint",
-        "height_policy": "source height, else num_floors*3.2m, else labelled estimated default",
+        "height_policy": "source height, else num_floors*3.2m, else deterministic class/footprint-area-based low-rise estimate",
+        "proxy_spacing": "oriented rectangles reduced to 90% and screened for substantial overlap",
         "limits": {"max_buildings": args.max_buildings, "grid": args.grid, "per_cell": args.per_cell},
         "counts": {**counts, "generated": len(selected)},
     }
