@@ -59,8 +59,8 @@ class Validation:
         except (OSError, json.JSONDecodeError) as exc:
             self.error(f"Cannot read {path}: {exc}")
             return []
-        if document.get("type") != "FeatureCollection":
-            self.error(f"{path.name}: expected GeoJSON FeatureCollection")
+        if not isinstance(document, dict) or document.get("type") != "FeatureCollection":
+            self.error(f"{path.name}: expected GeoJSON FeatureCollection object")
             return []
         features = document.get("features")
         if not isinstance(features, list):
@@ -75,7 +75,10 @@ class Validation:
             if not isinstance(feature, dict) or feature.get("type") != "Feature":
                 self.error(f"{ctx}: invalid GeoJSON Feature")
                 continue
-            props = feature.get("properties") or {}
+            props = feature.get("properties")
+            if not isinstance(props, dict):
+                self.error(f"{ctx}: properties must be an object")
+                continue
             osm_id = props.get("osm_id")
             if osm_id is None:
                 self.error(f"{ctx}: missing OSM id")
@@ -86,7 +89,10 @@ class Validation:
             highway = props.get("highway")
             if highway not in ALLOWED_HIGHWAYS:
                 self.error(f"{ctx}: unsupported highway class {highway!r}")
-            geometry = feature.get("geometry") or {}
+            geometry = feature.get("geometry")
+            if not isinstance(geometry, dict):
+                self.error(f"{ctx}: geometry must be an object")
+                continue
             kind = geometry.get("type")
             coords = geometry.get("coordinates")
             paths = [coords] if kind == "LineString" else coords if kind == "MultiLineString" else None
@@ -113,7 +119,10 @@ class Validation:
             if not isinstance(feature, dict) or feature.get("type") != "Feature":
                 self.error(f"{ctx}: invalid GeoJSON Feature")
                 continue
-            props = feature.get("properties") or {}
+            props = feature.get("properties")
+            if not isinstance(props, dict):
+                self.error(f"{ctx}: properties must be an object")
+                continue
             name = props.get("name")
             osm_id = props.get("osm_id")
             if not isinstance(name, str) or not name.strip():
@@ -126,7 +135,10 @@ class Validation:
             seen.add(key)
             if not props.get("category_key") or not props.get("category"):
                 self.error(f"{ctx}: missing place category metadata")
-            geometry = feature.get("geometry") or {}
+            geometry = feature.get("geometry")
+            if not isinstance(geometry, dict):
+                self.error(f"{ctx}: geometry must be an object")
+                continue
             if geometry.get("type") != "Point":
                 self.error(f"{ctx}: expected Point geometry")
                 continue
@@ -139,18 +151,25 @@ class Validation:
         except (OSError, json.JSONDecodeError) as exc:
             self.error(f"Cannot read manifest {path}: {exc}")
             return
+        if not isinstance(manifest, dict):
+            self.error("Manifest must be a JSON object")
+            return
         scale = manifest.get("scale_studs_per_metre")
-        if scale != EXPECTED_SCALE:
+        if isinstance(scale, bool) or scale != EXPECTED_SCALE:
             self.error(f"Manifest scale must remain {EXPECTED_SCALE}, found {scale!r}")
         crs = str(manifest.get("local_crs", ""))
         if "+proj=aeqd" not in crs or "+units=m" not in crs:
             self.error("Manifest local_crs must be Lahore-centred AEQD in metres")
-        bbox = manifest.get("bbox_wgs84") or {}
+        bbox = manifest.get("bbox_wgs84")
         try:
+            if not isinstance(bbox, dict):
+                raise TypeError("bbox_wgs84 must be an object")
             west, south = float(bbox["west"]), float(bbox["south"])
             east, north = float(bbox["east"]), float(bbox["north"])
-            if not (west < east and south < north):
-                self.error("Manifest WGS84 bbox is invalid")
+            if not all(math.isfinite(v) for v in (west, south, east, north)):
+                self.error("Manifest WGS84 bbox must contain finite numbers")
+            elif not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+                self.error("Manifest WGS84 bbox is outside valid longitude/latitude bounds")
         except (KeyError, TypeError, ValueError):
             self.error("Manifest is missing a valid bbox_wgs84")
         layers = manifest.get("layers") or {}
