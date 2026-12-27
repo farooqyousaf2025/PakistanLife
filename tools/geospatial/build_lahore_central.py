@@ -119,6 +119,33 @@ def main():
         pois = pois.to_crs("EPSG:4326") if pois.crs else pois.set_crs("EPSG:4326")
         pois = pois[pois.geometry.notna()]
         pois = pois[pois.geometry.intersects(clip)]
+
+        # Rank civic, educational, healthcare and cultural destinations ahead
+        # of generic commercial/office/building POIs when the output is capped.
+        def place_priority(tag, category):
+            category = str(category or "").lower()
+            if tag in {"historic", "tourism", "healthcare", "university"}:
+                return 0
+            if tag == "amenity" and category in {
+                "hospital", "clinic", "doctors", "school", "college",
+                "university", "place_of_worship", "police", "fire_station",
+                "townhall", "library", "courthouse", "bus_station",
+                "marketplace", "community_centre",
+            }:
+                return 1
+            if tag in {"railway", "public_transport"}:
+                return 2
+            if tag == "leisure":
+                return 3
+            if tag == "amenity":
+                return 4
+            if tag == "shop":
+                return 5
+            if tag == "office":
+                return 6
+            return 7
+
+        candidates = []
         seen = set()
         for _, row in pois.iterrows():
             name = clean(row.get("name"))
@@ -135,18 +162,34 @@ def main():
             if dedupe_key in seen:
                 continue
             seen.add(dedupe_key)
+            candidates.append((
+                place_priority(tag, category),
+                str(name).casefold(),
+                str(osm_id or ""),
+                geom,
+                osm_id,
+                str(name),
+                tag,
+                category,
+            ))
+
+        candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+        for _, _, _, geom, osm_id, name, tag, category in candidates[:args.max_places]:
             projected = transform(project.transform, geom)
             props = {
-                "osm_id": osm_id, "name": str(name),
+                "osm_id": osm_id, "name": name,
                 "category_key": tag, "category": category,
             }
             place_features.append({
                 "type": "Feature", "geometry": mapping(projected),
                 "properties": {k: v for k, v in props.items() if v is not None},
             })
-            if len(place_features) >= args.max_places:
-                print("WARNING: reached --max-places cap", flush=True)
-                break
+        if len(candidates) > args.max_places:
+            print(
+                f"WARNING: retained {args.max_places} of {len(candidates)} named places "
+                "using importance priority",
+                flush=True,
+            )
 
     roads_doc = {"type": "FeatureCollection", "features": road_features}
     places_doc = {"type": "FeatureCollection", "features": place_features}
