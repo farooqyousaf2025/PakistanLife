@@ -114,9 +114,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--max-buildings", type=int, default=12000)
+    parser.add_argument("--max-buildings", type=int, default=6000)
     parser.add_argument("--grid", type=int, default=55)
-    parser.add_argument("--per-cell", type=int, default=4)
+    parser.add_argument("--per-cell", type=int, default=2)
     args = parser.parse_args()
 
     source = Path(args.input)
