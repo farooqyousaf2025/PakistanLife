@@ -116,19 +116,20 @@ local function buildPlace(parent, feature, counters, options)
     local name = tostring(feature.name or feature.category or "Important Place")
     local marker = makePart(
         parent, "Place_" .. tostring(feature.id or (counters.Places + 1)),
-        Vector3.new(5, 2, 5), CFrame.new(point[1], 2, point[2]),
-        Color3.fromRGB(255, 190, 55), Enum.Material.Neon
+        Vector3.new(0.25, 3.5, 3.5),
+        CFrame.new(point[1], 0.14, point[2]) * CFrame.Angles(0, 0, math.rad(90)),
+        Color3.fromRGB(92, 151, 190), Enum.Material.SmoothPlastic
     )
-    marker.Shape = Enum.PartType.Ball
+    marker.Shape = Enum.PartType.Cylinder
     marker:SetAttribute("PlaceName", name)
     marker:SetAttribute("Category", tostring(feature.category or "place"))
 
     local billboard = Instance.new("BillboardGui")
     billboard.Name = "PlaceLabel"
     billboard.Size = UDim2.fromOffset(220, 42)
-    billboard.StudsOffset = Vector3.new(0, 5, 0)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
     billboard.AlwaysOnTop = true
-    billboard.MaxDistance = 1800
+    billboard.MaxDistance = 900
     billboard.Parent = marker
 
     local label = Instance.new("TextLabel")
@@ -182,7 +183,8 @@ local function buildBuilding(parent, feature, counters, options)
         buildingColor(feature.class),
         Enum.Material.Concrete
     )
-    part.CanCollide = true
+    -- Preview massing should not create invisible collision walls.
+    part.CanCollide = false
     part:SetAttribute("SourceID", tostring(feature.id or "unknown"))
     part:SetAttribute("BuildingClass", tostring(feature.class or "unclassified"))
     part:SetAttribute("HeightSource", tostring(feature.heightSource or "estimated"))
