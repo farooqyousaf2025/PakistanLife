@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "source": "Overture Maps building theme; OpenStreetMap source records where indicated",
+  "license": "ODbL-1.0 for OSM-sourced features; inspect per-feature source metadata before redistribution",
+  "projection": "+proj=aeqd +lat_0=31.5204 +lon_0=74.3587 +datum=WGS84 +units=m +no_defs",
+  "scale_studs_per_metre": 0.5,
+  "representation": "minimum rotated rectangle massing proxy from clipped polygon footprint",
+  "height_policy": "source height, else num_floors*3.2m, else labelled estimated default",
+  "limits": {
+    "max_buildings": 6000,
+    "grid": 55,
+    "per_cell": 2
+  },
+  "counts": {
+    "read": 358760,
+    "kept_geometry": 358437,
+    "underground_skipped": 3,
+    "generated": 5912
+  }
+}

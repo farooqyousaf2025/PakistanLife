@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "scale_studs_per_metre": 0.5,
+  "layers": [
+    "roads",
+    "places"
+  ],
+  "coordinate_note": "local AEQD metres multiplied by 0.5; points are {RobloxX, RobloxZ}"
+}
