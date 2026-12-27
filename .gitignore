@@ -4,3 +4,10 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# Roblox Studio lock files (created while a place is open)
+*.rbxl.lock
+
+# Python caches
+__pycache__/
+*.pyc

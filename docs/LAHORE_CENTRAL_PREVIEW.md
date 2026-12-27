@@ -1,20 +1,57 @@
 # Central Lahore roads-and-places preview
 
 This is the sole active Lahore map-preview pipeline for Pakistan Life's current
-map-first phase. It imports major roads and named important places only. It
-does not alter `Workspace.World` or publish changes to the live game.
+map-first phase. It imports major roads, named important places, building massing
+proxies and a separate landmark preview. It does not alter `Workspace.World` or
+publish changes to the live game.
+
+**Release gate:** the preview must be visually validated in Roblox Studio and explicitly
+approved by the project owner before gameplay work (issues #10–#15) starts. Keep PR #8
+open and unmerged, and never modify `Workspace.World`, while the preview is under review.
+
+Technical Studio validation evidence (import counts, replacement check, screenshots and
+observations from 2026-12-27) is recorded in
+[`docs/preview-evidence/README.md`](preview-evidence/README.md). Owner approval is still
+pending.
 
 ## Scope
 
 - Initial WGS84 extent: west 74.280, south 31.460, east 74.420, north 31.600.
 - Road classes: motorway, trunk, primary, secondary and tertiary (including links).
 - Places: named Overture place records, filtered by confidence and spatial deduplication.
+- Buildings: minimum rotated rectangle massing proxies from clipped Overture/OSM
+  footprints. Heights use source height, else floors × 3.2 m, else a labelled estimate
+  (most current records are estimates). Proxies have `CanCollide = false`.
+- Landmarks: 50 curated Central Lahore landmark records with footprint outlines, interior
+  rings and archetype-based visual models. Heights are visual estimates, not surveys.
 - Local projection: Lahore-centred azimuthal equidistant, metres.
 - Roblox scale: 0.5 studs per metre.
-- Generated preview name: `Workspace.LahoreCentralPreview`.
+- City preview name: `Workspace.LahoreCentralPreview`.
+- Landmark preview name: `Workspace.LahoreCentralLandmarksPreview`.
 
 The bbox is an initial gameplay scope, not an official administrative boundary.
 Review the output and adjust the bbox if a required landmark lies outside it.
+
+## Preview budgets
+
+`LahoreCentralImporter.Preview` uses explicit caps so Studio stays responsive:
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| `MaxInstances` | 13000 | Total Parts created (current full preview: ~11,900) |
+| `MaxRoadSegments` | 4500 | Selected from 30,061 generated segments |
+| `MaxPlaces` | 500 | Selected from 1,500 generated places (3 instances each) |
+| `MaxBuildings` | 6000 | Selected from 5,912 generated building proxies |
+
+Road segments are not taken from the start of the source order. Every candidate segment
+is bucketed into an 8×8 grid over the full dataset extent; the 4,500-segment budget is then
+spent round-robin across occupied cells, choosing motorway/trunk/primary first and longer
+segments before shorter ones inside each cell. This keeps coverage across the whole city
+(roughly 60–75 segments per occupied cell) instead of only the western strip.
+
+Ground is built from 4×5 tiles covering `x -4480..3480`, `z -3920..4580` studs so the whole
+road, place and building extent sits on ground while every tile stays under Roblox's
+2048-stud part limit.
 
 ## Primary source: Overture Maps
 
@@ -87,20 +124,39 @@ outside Git unless a deliberate Git LFS data-storage decision is made.
 
 ## Studio preview
 
-After Rojo syncs the generated folder and the ModuleScript importer:
+After Rojo syncs the generated folders and importer modules, run either command-bar
+script from `studio-tools/`:
+
+1. `ImportLahoreCentralCityPreview.lua` — roads, places, buildings and ground into
+   `Workspace.LahoreCentralPreview`. Expected counters: 4,500 road segments, 500 places,
+   5,912 building proxies, 20 ground tiles.
+2. `ImportLahoreCentralLandmarksPreview.lua` — 50 landmarks into
+   `Workspace.LahoreCentralLandmarksPreview`.
+
+Or call the importers directly:
 
 ```lua
-local data = require(game:GetService("ReplicatedStorage").Shared.GeneratedLahoreCentral.Index)
-local importer = require(game:GetService("ServerScriptService").Server.LahoreCentralImporter)
-local model, stats = importer.Preview(data)
-print("Road segments:", stats.Roads)
-print("Important places:", stats.Places)
-print("Generated instances:", stats.Instances)
-print("Existing World preserved:", workspace:FindFirstChild("World") ~= nil)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Server = game:GetService("ServerScriptService").Server
+
+local data = table.clone(require(ReplicatedStorage.Shared.GeneratedLahoreCentral.Index))
+for _, building in ipairs(require(ReplicatedStorage.Shared.GeneratedLahoreCentralBuildings.Buildings)) do
+    local feature = table.clone(building)
+    feature.layer = "buildings"
+    table.insert(data, feature)
+end
+
+local model, stats = require(Server.LahoreCentralImporter).Preview(data)
+print("Road segments:", stats.Roads, "Places:", stats.Places, "Buildings:", stats.Buildings, "Instances:", stats.Instances)
+
+local landmarks = require(ReplicatedStorage.Shared.GeneratedLahoreLandmarks.Landmarks)
+local landmarkModel, landmarkStats = require(Server.LahoreLandmarkImporter).Preview(landmarks)
+print("Landmarks:", landmarkStats.Landmarks, "Instances:", landmarkStats.Instances)
 ```
 
-This script replaces only `Workspace.LahoreCentralPreview`. It does not replace
-`Workspace.World`, publish the experience, or modify DataStores.
+The city importer replaces only `Workspace.LahoreCentralPreview`; the landmark importer
+replaces only `Workspace.LahoreCentralLandmarksPreview`. Neither replaces `Workspace.World`,
+publishes the experience, or modifies DataStores.
 
 ## Attribution and licensing
 
@@ -118,11 +174,20 @@ https://docs.overturemaps.org/guides/transportation/.
 - Confidence filtering and spatial deduplication do not guarantee every POI is
   correct; important landmarks should be checked against local authoritative
   sources before final game placement.
-- The preview includes named road segments and point places only; it does not
-  yet include building footprints, detailed road meshes, or terrain.
+- Buildings are simplified massing proxies, not detailed architecture, and most
+  heights are estimates rather than surveyed values.
 - Roads are rendered as simple segment Parts, not junction meshes or
-  terrain-draped road surfaces.
-- Place markers and labels are temporary preview representations, not final 3D
-  landmark assets.
+  terrain-draped road surfaces. The 4,500-segment budget renders a spatially spread
+  subset of the 30,061 generated segments; the road class mix is weighted toward
+  motorway/trunk/primary/secondary, so many tertiary streets are omitted from the preview.
+- A few generated road records extend outside the initial bbox; the expanded ground
+  covers them, but the bbox itself has not been widened yet.
+- Place markers and labels, and the landmark models, are temporary preview
+  representations, not final assets. Place labels are compact (130x26 px), respect
+  depth (not always-on-top) and only show within 350 studs so they do not cover
+  landmarks and roads during review.
+- The original `docs/SETUP.md` delivery-terminal flow requires a Studio-owned
+  `Workspace.World`; the preview-only place has no `World`, so `MissionService` logs a
+  warning and does not create the terminal until gameplay is approved.
 - The GitHub cloud build does not modify the Roblox place or the user's PC.
   Visual Studio testing and approval are still required.

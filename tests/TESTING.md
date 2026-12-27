@@ -3,44 +3,77 @@
 Run these tests in Roblox Studio after Rojo connects to the Lahore place. Report the
 Studio Output window contents with each test result.
 
+> **Current release gate:** Central Lahore map preview validation comes first (GitHub
+> issues #16/#17). Gameplay implementation and the runtime gameplay tests below remain
+> blocked until the preview is visually validated in Roblox Studio and explicitly
+> approved by the project owner. Never modify `Workspace.World` during preview work.
+
 ## 1. Static checks (run locally, no Studio needed)
 
 - [x] `rojo build default.project.json` completes without errors.
-- [x] Rojo tree maps `GameConfig` and `PlayerDataService` and `LahoreWorldGenerator` to
-      `ModuleScript`, `Main` and `MissionService` to `Script`, and `HUD` to `LocalScript`.
+- [x] Rojo tree maps `GameConfig`, `PlayerDataService`, `LahoreCentralImporter` and
+      `LahoreLandmarkImporter` to `ModuleScript`, `Main` and `MissionService` to `Script`,
+      `HUD` to `LocalScript`, and the generated preview data to `ReplicatedStorage.Shared`.
 - [x] `Workspace` is absent from `default.project.json`.
-- [x] All six Luau files parse with the official Luau `0.751` compiler (`luau-compile --only-parse`).
-- [x] `luau-lsp analyze` with current Roblox global type definitions reports zero diagnostics.
+- [x] Active Luau scripts parse with `luau-compile --only-parse`.
+- [x] `python -m unittest discover -s tests -p "test_*.py" -v` passes (8 tests).
+- [ ] Re-run `luau-lsp analyze` with current Roblox global type definitions (not yet re-run
+      after the preview importer changes).
 
-## 2. Studio place settings (manual, before Play)
+## 2. Studio place settings and backup (manual, before Play)
 
-- [ ] Place saved at `C:\RobloxProjects\PakistanLife\PakistanLife.rbxl`.
+- [ ] Current Studio place backed up outside the Rojo-managed tree.
 - [ ] Experience name `Pakistan Life`, **private**, server player count `12`.
 - [ ] Avatars: **R15**; devices: **Computer** and **Mobile** enabled.
 - [ ] `Workspace.StreamingEnabled = true`, `Workspace.Gravity = 196.2`,
       `Workspace.FallenPartsDestroyHeight = -500`.
-- [ ] Explorer has `Workspace/World/{Roads, Buildings, Landmarks, MissionPoints}`,
-      `Workspace/Vehicles`, `Workspace/PlayerSpawns`, and `StarterGui/MainHUD` with `HUD` inside
-      (the HUD script sets `ResetOnSpawn = false` at runtime; verify after Play).
-- [ ] Old loose copies of the five scripts at other Explorer paths were removed so only the
+- [ ] Explorer has `StarterGui/MainHUD` with `HUD` inside (the HUD script sets
+      `ResetOnSpawn = false` at runtime; verify after Play).
+- [ ] Old loose copies of the scripts at other Explorer paths were removed so only the
       Rojo-managed instances exist.
+- [ ] `Workspace.World` (if present) was recorded before preview work: same instance,
+      parent and child count afterwards.
 
-## 3. Server startup, world generation and spawning
+## 3. Central Lahore preview validation (release gate)
+
+Run from the Studio Command Bar after Rojo syncs. See `docs/LAHORE_CENTRAL_PREVIEW.md`.
+
+1. Run `studio-tools/ImportLahoreCentralCityPreview.lua`.
+2. Confirm Output counters: 4,500 road segments, 500 important places, 5,912 building
+   proxies and 20 ground tiles; no errors or missing modules
+   (`Generated instances` should be about 11,932).
+3. Confirm `Workspace.LahoreCentralPreview` contains `Ground`, `MajorRoads`,
+   `ImportantPlaces` and `Buildings`.
+4. Inspect coverage: roads should reach all sides of the ground (north, south, east and
+   west), not only the western strip. Check road continuity at close and distant zoom.
+5. Confirm place labels are readable and building massing proxies create no collision
+   walls (`CanCollide = false`).
+6. Run `studio-tools/ImportLahoreCentralLandmarksPreview.lua`. Confirm Output reports
+   50 landmarks and `Workspace.LahoreCentralLandmarksPreview.Landmarks` exists.
+7. Run both importers a second time: only the named preview models are replaced and no
+   duplicate preview models remain.
+8. Confirm `Workspace.World` is unchanged (or still absent) and no `Workspace.World` was
+   created.
+9. Record screenshots, Output logs and defects in issue #16/#17. The owner explicitly
+   approves or rejects the preview.
+
+## 3b. Server startup and delivery terminal (after map approval)
 
 1. Open the place in Studio, start `rojo serve`, and connect Rojo.
 2. Press **Play** (F5).
 3. Confirm Output contains:
    - `[PakistanLife] Server bootstrap complete (v0.1.0).`
-   - `[PakistanLife] MissionService ready: Lahore Delivery (PKR 500, 30s cooldown) at the green terminal.`
-4. World check — exactly one of these must appear:
-   - **Empty place (no `Workspace.World`):** `[PakistanLife] Lahore prototype generated.` Explorer shows `Workspace.World` with `Roads`, `Buildings`, `Landmarks`, `MissionPoints`, and `Workspace.PlayerSpawns.LahoreSpawn`. Landmarks visible: `BadshahiMosque`, `MinarEPakistan`, `LibertyMarket`.
-   - **Existing Studio map (`Workspace.World` already present):** `[PakistanLife] Existing Workspace.World preserved (Rojo does not manage Workspace).` The existing map must be unchanged.
-5. Confirm `Workspace.Vehicles` exists and `Workspace.World.MissionPoints.LahoreDeliveryOffice` exists (neon green terminal).
-6. Stop and press Play again. The existing `Workspace.World` must be preserved (the
-   generator must not delete or rebuild a map it did not create in this session), and
-   top-level folders must not be duplicated.
-7. Confirm the character spawns on the spawn pad and can walk onto the main road.
-8. Confirm Rojo never lists `Workspace` in its managed instances.
+4. World check:
+   - **No `Workspace.World` (preview-only place):** Output prints the
+     `Workspace.World is empty` message and MissionService warns that the delivery
+     terminal was not created. This is expected until gameplay is approved.
+   - **Studio-owned `Workspace.World` present:** Output prints
+     `[PakistanLife] Existing Workspace.World preserved.` and
+     `[PakistanLife] MissionService ready: Lahore Delivery (PKR 500, 30s cooldown) at the green terminal.`
+5. Confirm `Workspace.Vehicles` exists.
+6. Stop and press Play again: top-level folders must not be duplicated and existing world
+   content must be unchanged.
+7. Confirm Rojo never lists `Workspace` in its instances.
 
 ## 4. Starting balance and HUD
 
@@ -59,10 +92,13 @@ Studio Output window contents with each test result.
 
 ## 5. Delivery terminal and cooldown
 
-1. Walk to the neon green `LahoreDeliveryOffice` terminal at about `(25, 3, -70)` beside the
-   central north-south road. In the generated blockout its plot is kept clear of buildings.
-   (If your own Studio map already has something at that spot, adjust
-   `GameConfig.Missions.Delivery.TerminalPosition` instead of moving the part in Studio.)
+*Requires a Studio-owned `Workspace.World`; the delivery terminal is not created in the
+preview-only place.*
+
+1. Walk to the neon green `LahoreDeliveryOffice` terminal at about `(25, 3, -70)` inside
+   `Workspace.World.MissionPoints`. (If the Studio map already has something at that spot,
+   adjust `GameConfig.Missions.Delivery.TerminalPosition` instead of moving the part in
+   Studio.)
 2. On PC, hold **E**; on mobile, long-press the on-screen prompt button for
    `Complete Delivery — Lahore Delivery Office` (1 second hold, 12 stud range).
 3. Confirm balance changes from `PKR 5,000` to `PKR 5,500` exactly once, the HUD briefly
@@ -90,7 +126,7 @@ Use **Test → Local Server** with 2 players.
 - [ ] Triggering the prompt from far away is rejected by the server distance check
       (`Rejected far-away delivery prompt`).
 - [ ] Cash, reward, cooldown and city are never read from client arguments.
-- [ ] `PlayerDataService` and `LahoreWorldGenerator` exist only under `ServerScriptService.Server`
+- [ ] `PlayerDataService` and the preview importers exist only under `ServerScriptService.Server`
       and are not present in `ReplicatedStorage` or any client-visible service.
 - [ ] Old schema v1 data (`cash`, `missionsCompleted`, `lastDeliveryCompletedAt`,
       `schemaVersion = 1`) loads with its cash and mission count intact and is saved as schema v2.
@@ -107,6 +143,6 @@ Use **Test → Local Server** with 2 players.
 ## 9. Regression checks after future edits
 
 - [ ] `Workspace` still absent from `default.project.json`.
-- [ ] No duplicate `PlayerDataService`, `MissionService`, `LahoreWorldGenerator` or `Main` instances in Studio.
+- [ ] No duplicate `PlayerDataService`, `MissionService`, `LahoreCentralImporter`, `LahoreLandmarkImporter` or `Main` instances in Studio.
 - [ ] Starting balance remains `5000`, delivery reward remains `500`, cooldown remains `30` unless a design change is approved.
 - [ ] Re-running Play with an existing `Workspace.World` never deletes the map.

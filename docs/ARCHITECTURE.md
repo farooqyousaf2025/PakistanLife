@@ -57,10 +57,16 @@ Shared across all regional places:
 | --- | --- | --- |
 | `src/shared/GameConfig.lua` | `ReplicatedStorage/Shared/GameConfig` | Shared city, economy, mission and map rules |
 | `src/server/PlayerDataService.lua` | `ServerScriptService/Server/PlayerDataService` | Server-only profile persistence (schema v2), migration/sanitising and the `leaderstats.PKR` wallet display |
-| `src/server/MissionService.server.lua` | `ServerScriptService/Server/MissionService` | Neon green `LahoreDeliveryOffice` terminal with `ProximityPrompt`; server checks distance, profile and 30-second cooldown, then credits `PKR 500` |
-| `src/server/LahoreWorldGenerator.lua` | `ServerScriptService/Server/LahoreWorldGenerator` | Opt-in procedural Lahore blockout; only runs when `Workspace.World` is missing and never removes a world it did not create |
-| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data, creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without replacing existing instances, and calls the world generator only when `Workspace.World` is missing |
+| `src/server/MissionService.server.lua` | `ServerScriptService/Server/MissionService` | Neon green `LahoreDeliveryOffice` terminal with `ProximityPrompt` inside a Studio-owned `Workspace.World.MissionPoints`; server checks distance, profile and 30-second cooldown, then credits `PKR 500`. Logs a warning and creates nothing when `Workspace.World` is absent (current preview-only place) |
+| `src/server/LahoreCentralImporter.lua` | `ServerScriptService/Server/LahoreCentralImporter` | Builds `Workspace.LahoreCentralPreview` only: ground tiles, roads (budget spread over an 8×8 grid and prioritised by road class), important places and building massing proxies |
+| `src/server/LahoreLandmarkImporter.lua` | `ServerScriptService/Server/LahoreLandmarkImporter` | Builds `Workspace.LahoreCentralLandmarksPreview` only: 50 landmark archetype models; heights are visual estimates |
+| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data and creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without replacing existing instances; never creates or modifies `Workspace.World` |
 | `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Reads `leaderstats.PKR`, shows `LAHORE | PAKISTAN`, delivery notifications, hides the overlapping default player list and scales for phone screens |
+
+The legacy procedural `LahoreWorldGenerator` was removed on 2026-12-27. The active map
+pipeline is the Central Lahore preview (`docs/LAHORE_CENTRAL_PREVIEW.md`): Overture roads,
+places and building proxies plus the 50-landmark preview. Gameplay implementation (issues
+#10–#15) remains blocked until the preview passes Studio validation and owner approval.
 
 The current delivery prototype is a **physical green terminal** at
 `GameConfig.Missions.Delivery.TerminalPosition` inside `Workspace.World.MissionPoints`.
@@ -173,23 +179,23 @@ Planned Lahore areas from the design proposal:
 | Police Station | Police jobs |
 | Hospital | Emergency services |
 
-Current local blockout (Milestone 1 placeholder, not the final geographic map):
+Current local map state (preview phase; the legacy procedural blockout was removed):
 
-- `Main.server.lua` ensures the top-level `Workspace/Vehicles` and `Workspace/PlayerSpawns`
-  folders exist (creating them only when missing) and calls `LahoreWorldGenerator.Generate()`
-  only when `Workspace.World` does not exist.
+- `Main.server.lua` only starts `PlayerDataService` and ensures the top-level
+  `Workspace/Vehicles` and `Workspace/PlayerSpawns` folders exist (creating them only when
+  missing). It never creates, deletes or modifies `Workspace.World`.
 - Roblox Studio place settings that Rojo does not manage: `Workspace.StreamingEnabled = true`,
   `Gravity = 196.2`, `FallenPartsDestroyHeight = -500`, R15 avatars, Computer + Mobile
   devices, private development place and 12-player server size.
-- Generated hierarchy: `Workspace/World/{Roads, Buildings, Landmarks, MissionPoints}`,
-  `LahoreGround`, main roads at the origin, side streets every 200 studs, placeholder
-  buildings on 100-stud plots, landmark blocks `BadshahiMosque`, `MinarEPakistan` and
-  `LibertyMarket`, and `Workspace/PlayerSpawns/LahoreSpawn`.
-- Buildings are skipped around landmark plots and around the green delivery terminal plot.
-- A world created by the generator is marked with the `PakistanLifeGenerated` attribute;
-  a `Workspace.World` created in Studio is preserved and never deleted by the generator.
-- The generated blockout is a plain grid. Real Lahore road directions, river/terrain and
-  landmark placement follow in Priority 4 using licensed geographic data.
+- Active preview hierarchy (created on demand by the Studio tools/importers):
+  `Workspace.LahoreCentralPreview/{Ground, MajorRoads, ImportantPlaces, Buildings}` and
+  `Workspace.LahoreCentralLandmarksPreview/Landmarks`.
+- The preview importers touch only their own named preview models. `Workspace.World` is
+  preserved untouched, and `MissionService` only creates the delivery terminal when a
+  Studio-owned `Workspace.World` already exists.
+- Preview data uses real Lahore coordinates from Overture Maps at 0.5 studs per metre.
+  Terrain, river/water and final production terrain remain future work; the preview itself
+  must be visually approved in Studio before gameplay implementation starts.
 
 Streaming rules:
 
@@ -205,11 +211,11 @@ Streaming rules:
 | Task | Status |
 | --- | --- |
 | Roblox experience | Existing owner-created experience; OpenCode must not create or publish it |
-| Project structure and Rojo mapping | Local baseline complete; `LahoreWorldGenerator` added |
-| Shared config, schema v2 player data, PKR economy, delivery terminal, HUD | Implemented locally; Studio runtime tests pending |
-| Lahore terrain blockout, roads and intersections | Procedural blockout available when `Workspace.World` is missing; Studio map still owned in Studio; real-layout upgrade pending |
-| Lahore landmark prototypes | Three placeholder blocks in the generated blockout; Studio landmark models pending |
-| Player spawn and character | Generated spawn pad when `World` is missing; Studio map verification pending |
+| Project structure and Rojo mapping | Local baseline complete; Central Lahore preview importers and generated modules mapped; legacy `LahoreWorldGenerator` removed |
+| Shared config, schema v2 player data, PKR economy, delivery terminal, HUD | Implemented locally; Studio runtime tests pending; delivery terminal requires a Studio-owned `Workspace.World` |
+| Central Lahore map preview (release gate) | Overture roads/places, building massing proxies and 50-landmark preview implemented and generated locally; Studio visual validation and owner approval pending (issues #16/#17) |
+| Lahore terrain and detailed landmarks | Not started; preview models only, terrain pipeline tools present |
+| Player spawn and character | `Workspace.Vehicles` and `Workspace.PlayerSpawns` folders ensured at runtime; spawn selection and map verification pending and blocked by the map gate |
 | Basic driveable car | Not started — next code priority after verification |
 | Basic motorcycle | Not started |
 | Multiplayer testing | Pending Studio Local Server test with 2 players |
