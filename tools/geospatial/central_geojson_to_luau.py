@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert Central Lahore roads.geojson and places.geojson to Luau modules."""
+"""Convert normalized Central Lahore roads.geojson and places.geojson to Luau modules."""
 import argparse
 import json
 from pathlib import Path
@@ -42,7 +42,7 @@ def convert_feature(feature, layer):
         for p in points
     ) + "}"
     fields = {
-        "id": props.get("osm_id"),
+        "id": props.get("source_id", props.get("osm_id")),
         "name": props.get("name"),
         "layer": layer,
         "geometry": kind,
@@ -52,6 +52,7 @@ def convert_feature(feature, layer):
         "width": props.get("width"),
         "category": props.get("category"),
         "categoryKey": props.get("category_key"),
+        "confidence": props.get("confidence"),
     }
     encoded = []
     for key, value in fields.items():
