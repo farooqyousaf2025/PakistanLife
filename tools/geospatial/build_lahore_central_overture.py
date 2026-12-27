@@ -12,7 +12,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from pyproj import Transformer
 
 DEFAULT_BBOX = (74.280, 31.460, 74.420, 31.600)
 CENTER_LON, CENTER_LAT = 74.3587, 31.5204
@@ -123,6 +122,16 @@ def normalize_roads(features, transformer, limit):
     return output
 
 
+def confidence_passes(confidence, min_confidence):
+    """Return true only for finite numeric confidence meeting the threshold."""
+    return (
+        not isinstance(confidence, bool)
+        and isinstance(confidence, (int, float))
+        and math.isfinite(confidence)
+        and confidence >= min_confidence
+    )
+
+
 def normalize_places(features, transformer, limit, min_confidence):
     candidates, seen = [], set()
     for feature in features:
@@ -136,7 +145,7 @@ def normalize_places(features, transformer, limit, min_confidence):
         if not isinstance(name, str) or not name.strip():
             continue
         confidence = props.get("confidence")
-        if isinstance(confidence, (int, float)) and confidence < min_confidence:
+        if not confidence_passes(confidence, min_confidence):
             continue
         taxonomy = props.get("taxonomy") or {}
         category = props.get("basic_category") or (
@@ -197,6 +206,8 @@ def main():
 
     download("segment", args.bbox, roads_raw)
     download("place", args.bbox, places_raw)
+
+    from pyproj import Transformer
 
     transformer = Transformer.from_crs("EPSG:4326", LOCAL_CRS, always_xy=True)
     roads = normalize_roads(load_collection(roads_raw), transformer, args.max_roads)
