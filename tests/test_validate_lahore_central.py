@@ -52,6 +52,20 @@ class CentralLahoreValidatorTests(unittest.TestCase):
         self.assertEqual(self.check.errors, [])
         self.assertEqual(self.check.stats, {"roads": 1, "places": 1, "road_vertices": 2})
 
+    def test_accepts_overture_source_ids(self):
+        self.check.validate_roads([{
+            "type": "Feature",
+            "properties": {"source_id": "overture-road-1", "highway": "primary"},
+            "geometry": {"type": "LineString", "coordinates": [[0, 0], [10, 10]]},
+        }])
+        self.check.validate_places([{
+            "type": "Feature",
+            "properties": {"source_id": "overture-place-1", "name": "Lahore Museum",
+                           "category_key": "overture_taxonomy", "category": "museum"},
+            "geometry": {"type": "Point", "coordinates": [5, 5]},
+        }])
+        self.assertEqual(self.check.errors, [])
+
     def test_rejects_wrong_scale(self):
         _, _, manifest = self.valid_inputs()
         manifest["scale_studs_per_metre"] = 1.0
