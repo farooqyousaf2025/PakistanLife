@@ -161,6 +161,7 @@ def main():
             + ", z = " + repr(round(item["z"], 2))
             + ", length = " + repr(round(item["length"], 2))
             + ", width = " + repr(round(item["width"], 2))
+            + ", yaw = " + repr(round(item["yaw"], 5))
             + ", height = " + repr(round(item["height"], 2))
             + ", heightSource = " + lua_string(item["height_source"])
             + ", class = " + lua_string(item["class"])
