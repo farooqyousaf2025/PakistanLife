@@ -18,6 +18,34 @@ places. It does not alter `Workspace.World` or publish changes to the live game.
 The bbox is an initial gameplay scope, not an official administrative boundary.
 Review the output and adjust the bbox if a required landmark lies outside it.
 
+## Cloud build (works from Android)
+
+The GitHub Actions workflow `.github/workflows/build-lahore-central.yml`
+downloads the current Geofabrik Pakistan OSM extract, builds the Central Lahore
+roads-and-places GeoJSON, runs the standard-library validator, and generates
+the Luau modules. It does not commit generated map data or modify the Roblox
+place.
+
+The workflow runs when its pipeline files change on
+`feature/lahore-central-roads-places`, and it can also be started manually:
+
+1. Open the repository on GitHub.
+2. Open **Actions**.
+3. Select **Build Central Lahore map data**.
+4. Choose **Run workflow** and branch
+   `feature/lahore-central-roads-places`.
+5. Open the completed run and download the
+   `pakistan-life-central-lahore-map` artifact.
+
+The artifact contains roads.geojson, places.geojson, the extraction manifest,
+OSM attribution, the validation report, and the generated Luau modules. It is
+retained for 14 days. A failed extraction or validation stops the workflow
+before Luau generation and artifact upload.
+
+This cloud build can be initiated and downloaded from Android. Roblox Studio
+preview inspection, Rojo project integration, and approval of changes to the
+live world still require the development PC.
+
 ## Windows PowerShell
 
 Run from `C:\RobloxProjects\PakistanLife`:
