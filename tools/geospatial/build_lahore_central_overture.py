@@ -66,6 +66,17 @@ def download(kind, bbox, destination):
     subprocess.run(command, check=True)
 
 
+def source_audit(props):
+    sources = props.get("sources")
+    if not isinstance(sources, list):
+        return [], []
+    datasets = sorted({str(item.get("dataset")) for item in sources
+                       if isinstance(item, dict) and item.get("dataset")})
+    licenses = sorted({str(item.get("license")) for item in sources
+                       if isinstance(item, dict) and item.get("license")})
+    return datasets, licenses
+
+
 def normalize_roads(features, transformer, limit):
     output, seen = [], set()
     for feature in features:
@@ -94,6 +105,7 @@ def normalize_roads(features, transformer, limit):
             continue
         if not projected:
             continue
+        datasets, licenses = source_audit(props)
         output.append({
             "type": "Feature",
             "geometry": {"type": geometry["type"], "coordinates": projected},
@@ -102,6 +114,8 @@ def normalize_roads(features, transformer, limit):
                 "name": name,
                 "highway": road_class,
                 "source": "Overture Maps transportation",
+                "source_datasets": datasets,
+                "source_licenses": licenses,
             },
         })
         if len(output) >= limit:
@@ -135,12 +149,12 @@ def normalize_places(features, transformer, limit, min_confidence):
             point = transform_coordinates(geometry.get("coordinates"), transformer)
         except (TypeError, ValueError, OverflowError):
             continue
-        # Deduplicate repeated nearby names without collapsing distinct branches.
         dedupe_key = (name.casefold(), round(point[0] / 20), round(point[1] / 20))
         if dedupe_key in seen:
             continue
         seen.add(dedupe_key)
         score = float(confidence) if isinstance(confidence, (int, float)) else -1.0
+        datasets, licenses = source_audit(props)
         candidates.append((score, name.casefold(), {
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": point},
@@ -151,6 +165,8 @@ def normalize_places(features, transformer, limit, min_confidence):
                 "category": str(category),
                 "confidence": confidence,
                 "source": "Overture Maps places",
+                "source_datasets": datasets,
+                "source_licenses": licenses,
             },
         }))
     candidates.sort(key=lambda item: (-item[0], item[1]))
@@ -214,7 +230,7 @@ def main():
         "transportation_source_note": "Overture transportation includes OpenStreetMap and TomTom/other regional sources; transportation theme is ODbL.",
         "places_confidence_threshold": args.min_place_confidence,
         "places_deduplication": "case-insensitive name and 20 metre projected grid cell",
-        "license_note": "Review per-feature source/license metadata and Overture attribution guidance before redistribution. Road layer is ODbL.",
+        "license_note": "Per-feature source dataset and license metadata are retained in normalized GeoJSON. Road layer is ODbL; review current Overture terms before redistribution.",
         "extractor": "Overture Maps Python CLI + pyproj",
         "limitations": [
             "Overture places documentation reports duplicates, junk records and incomplete properties; confidence filtering and spatial deduplication reduce but do not eliminate these issues.",
