@@ -17,6 +17,6 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile geospatial scripts
-        run: python -m py_compile tools/geospatial/build_lahore_central.py tools/geospatial/central_geojson_to_luau.py tools/geospatial/validate_lahore_central.py
+        run: python -m py_compile tools/geospatial/build_lahore_central.py tools/geospatial/build_lahore_central_overture.py tools/geospatial/central_geojson_to_luau.py tools/geospatial/validate_lahore_central.py
       - name: Run validator unit tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
