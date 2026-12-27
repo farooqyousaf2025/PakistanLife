@@ -79,7 +79,7 @@ def rectangle_record(feature, clip_geometry, grid_bounds, grid_size):
         width_m = edges[1][0] if len(edges) > 1 else 0
         if width_m < 2 or length_m < 2:
             return None
-        cx, cz = geom.centroid.x, geom.centroid.y
+        cx, cz = rect.centroid.x, rect.centroid.y
         minx, minz, maxx, maxz = grid_bounds
         gx = min(grid_size - 1, max(0, int((cx - minx) / max(maxx - minx, 1) * grid_size)))
         gz = min(grid_size - 1, max(0, int((cz - minz) / max(maxz - minz, 1) * grid_size)))
