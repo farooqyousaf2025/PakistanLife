@@ -68,6 +68,10 @@ class Validation:
             return []
         return features
 
+    @staticmethod
+    def source_id(props):
+        return props.get("source_id", props.get("osm_id"))
+
     def validate_roads(self, features):
         seen = set()
         for index, feature in enumerate(features):
@@ -79,16 +83,16 @@ class Validation:
             if not isinstance(props, dict):
                 self.error(f"{ctx}: properties must be an object")
                 continue
-            osm_id = props.get("osm_id")
-            if osm_id is None:
-                self.error(f"{ctx}: missing OSM id")
-            elif str(osm_id) in seen:
-                self.warning(f"{ctx}: duplicate OSM id {osm_id}")
+            source_id = self.source_id(props)
+            if source_id is None:
+                self.error(f"{ctx}: missing source feature id")
+            elif str(source_id) in seen:
+                self.warning(f"{ctx}: duplicate source feature id {source_id}")
             else:
-                seen.add(str(osm_id))
+                seen.add(str(source_id))
             highway = props.get("highway")
             if highway not in ALLOWED_HIGHWAYS:
-                self.error(f"{ctx}: unsupported highway class {highway!r}")
+                self.error(f"{ctx}: unsupported road class {highway!r}")
             geometry = feature.get("geometry")
             if not isinstance(geometry, dict):
                 self.error(f"{ctx}: geometry must be an object")
@@ -124,14 +128,14 @@ class Validation:
                 self.error(f"{ctx}: properties must be an object")
                 continue
             name = props.get("name")
-            osm_id = props.get("osm_id")
+            source_id = self.source_id(props)
             if not isinstance(name, str) or not name.strip():
                 self.error(f"{ctx}: missing or blank place name")
-            if osm_id is None:
-                self.error(f"{ctx}: missing OSM id")
-            key = (str(osm_id), str(name).casefold())
+            if source_id is None:
+                self.error(f"{ctx}: missing source feature id")
+            key = (str(source_id), str(name).casefold())
             if key in seen:
-                self.warning(f"{ctx}: duplicate OSM id/name pair {key}")
+                self.warning(f"{ctx}: duplicate source id/name pair {key}")
             seen.add(key)
             if not props.get("category_key") or not props.get("category"):
                 self.error(f"{ctx}: missing place category metadata")
