@@ -102,7 +102,7 @@ def rectangle_record(feature, clip_geometry, grid_bounds, grid_size):
             "cell": (gx, gz), "score": score, "id": key,
             "x": cx * SCALE, "z": cz * SCALE,
             "length": length_m * SCALE, "width": width_m * SCALE,
-            "height": height_m * SCALE, "height_source": height_source,
+            "height": height_m * SCALE, "yaw": -math.atan2(dz, dx), "height_source": height_source,
             "class": klass or subtype or "unclassified",
             "area": area, "license": "ODbL-1.0",
         }
