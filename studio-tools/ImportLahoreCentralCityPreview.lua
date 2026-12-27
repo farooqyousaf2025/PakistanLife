@@ -24,10 +24,10 @@ local importer = require(
 
 local model, stats = importer.Preview(featureData, {
     PreviewName = "LahoreCentralPreview",
-    MaxInstances = 19000,
+    MaxInstances = 13000,
     MaxRoadSegments = 4500,
     MaxPlaces = 500,
-    MaxBuildings = 12000,
+    MaxBuildings = 6000,
 })
 
 print("Pakistan Life: optimized Central Lahore preview created.")
