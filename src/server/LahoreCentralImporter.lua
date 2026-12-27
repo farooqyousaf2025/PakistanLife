@@ -7,10 +7,10 @@ local Importer = {}
 
 local DEFAULTS = {
     PreviewName = "LahoreCentralPreview",
-    MaxInstances = 19000,
+    MaxInstances = 13000,
     MaxRoadSegments = 4500,
     MaxPlaces = 500,
-    MaxBuildings = 12000,
+    MaxBuildings = 6000,
 }
 
 local function makePart(parent, name, size, cf, color, material)
