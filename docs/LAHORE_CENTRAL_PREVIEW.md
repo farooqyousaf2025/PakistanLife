@@ -1,0 +1,70 @@
+# Central Lahore roads-and-places preview
+
+This is a separate, lightweight v1 GIS path for Pakistan Life. It intentionally
+imports only major roads and named important places. It does not replace the
+existing full Lahore pipeline or alter `Workspace.World`.
+
+## Scope
+
+- Initial WGS84 extent: west 74.280, south 31.460, east 74.420, north 31.600.
+- Road classes: motorway, trunk, primary, secondary and tertiary (including links).
+- Places: named OSM POIs with a supported place tag (amenity, historic, tourism,
+  leisure, shop, railway, public transport, office, healthcare, university,
+  building or man-made).
+- Local projection: Lahore-centred azimuthal equidistant, metres.
+- Roblox scale: 0.5 studs per metre.
+- Generated preview name: `Workspace.LahoreCentralPreview`.
+
+The bbox is an initial gameplay scope, not an official administrative boundary.
+Review the output and adjust the bbox if a required landmark lies outside it.
+
+## Windows PowerShell
+
+Run from `C:\RobloxProjects\PakistanLife`:
+
+```powershell
+$P = "C:\PakistanLifeData\source\osm\pakistan-latest.osm.pbf"
+$OUT = "C:\PakistanLifeData\lahore_central"
+& "C:\PakistanLifeData\gis-venv\Scripts\python.exe" tools\geospatial\build_lahore_central.py --pbf $P --output $OUT
+& "C:\PakistanLifeData\gis-venv\Scripts\python.exe" tools\geospatial\central_geojson_to_luau.py --input $OUT --output "src\shared\GeneratedLahoreCentral"
+rojo build default.project.json --output "C:\PakistanLifeData\PakistanLife-central-validation.rbxl"
+```
+
+Do not mirror generated files into the Rojo tree until extraction and conversion
+have completed and been inspected. Keep generated output and source PBF outside
+Git; only the scripts and documentation belong in Git.
+
+## Studio preview
+
+After Rojo syncs the generated folder and the ModuleScript importer:
+
+```lua
+local data = require(game:GetService("ReplicatedStorage").Shared.GeneratedLahoreCentral.Index)
+local importer = require(game:GetService("ServerScriptService").Server.LahoreCentralImporter)
+local model, stats = importer.Preview(data)
+print("Road segments:", stats.Roads)
+print("Important places:", stats.Places)
+print("Generated instances:", stats.Instances)
+print("Existing World preserved:", workspace:FindFirstChild("World") ~= nil)
+```
+
+This script replaces only `Workspace.LahoreCentralPreview`. It does not replace
+`Workspace.World`, publish the experience, or modify DataStores.
+
+## Attribution
+
+© OpenStreetMap contributors. OSM data is available under the Open Database
+License (ODbL). Display attribution in the game and comply with ODbL terms:
+https://www.openstreetmap.org/copyright
+
+## Known limitations
+
+- The POI output depends on names and tags present in the downloaded OSM extract.
+  A landmark can be missing if it is not mapped as a named POI.
+- Roads are rendered as simple segment Parts, not a junction mesh or terrain-draped
+  road surface.
+- Place markers and labels are temporary preview representations, not final 3D
+  landmark assets.
+- The PBF extraction, Luau generation, Rojo build and visual Studio test must be
+  run on the development PC. They have not been executed by this GitHub-only
+  change.
