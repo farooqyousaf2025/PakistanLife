@@ -8,8 +8,9 @@ Last updated: 2026-12-30
 - `AGENTS.md`, `default.project.json`, `.gitignore`, `README.md`, `CHANGELOG.md` and the required source/asset/test folders exist.
 - OpenCode `2.6.6` verified through `opencode.cmd --version`.
 - Rokit `1.2.0` installed with `winget`; `rokit self-install` added `C:\Users\Administrator\.rokit\bin` to the user PATH. Open a new terminal to use `rokit`, `rojo`, `luau` and `luau-lsp` directly.
-- `rokit.toml` pins Rojo `7.8.1`, Luau `0.751.0` and luau-lsp `1.71.0`; Python 3 runs the geospatial tools and unit tests.
+- `rokit.toml` pins Rojo `7.8.1`, Luau `0.751.0`, luau-lsp `1.71.0` and Lune `0.11.2`; Python 3 runs the geospatial tools and unit tests.
 - Real Central Lahore location setup is configured in `GameConfig.lua` and `Main.server.lua`: spawn pad near Chauburji on Multan Road at `(-2685.05, 3, 1747.29)` and delivery terminal position `(-2615.38, 3, 1796.45)` (see section 1a).
+- A standalone ready-to-open preview place, `PakistanLife-LahorePreview.rbxl`, was built offline on 2026-12-30 with the real Central Lahore preview models and spawn pad embedded (see section 1a and `tools/roblox/README.md`). It does not replace `PakistanLife.rbxl` or any existing Studio place, and it contains no `Workspace.World`.
 
 ## Roblox Studio on the Studio PC
 
@@ -20,10 +21,13 @@ visual approval must be run on the owner's Studio PC.
 On the Studio PC:
 
 1. Install Roblox Studio and sign in with the project owner's account.
-2. Install the Rojo plugin: run `rojo plugin install`, or download the official
-   `Rojo.rbxm` from the `rojo-rbx/rojo` `v7.8.1` GitHub release into
+2. To review the prepared map immediately, open `PakistanLife-LahorePreview.rbxl` from
+   this repository. It already contains the scripts, preview models and Chauburji spawn
+   pad; no Rojo connection or Command Bar import is needed just to press Play.
+3. For live script development, install the Rojo plugin: run `rojo plugin install`, or
+   download the official `Rojo.rbxm` from the `rojo-rbx/rojo` `v7.8.1` GitHub release into
    `%LOCALAPPDATA%\Roblox\Plugins\Rojo.rbxm`.
-3. Restart Roblox Studio and check the Plugins tab for **Rojo**.
+4. Restart Roblox Studio and check the Plugins tab for **Rojo**.
 
 ## OpenCode command note
 
@@ -66,7 +70,7 @@ untouched.
 until the Central Lahore preview has been visually tested in Roblox Studio and explicitly
 approved by the project owner. Keep PR #8 open and unmerged until then.
 
-### 1a. Map / location setup (configured, runtime spawn pad)
+### 1a. Map / location setup (configured, runtime spawn pad, standalone preview place)
 
 The retired blockout coordinates were replaced with real Central Lahore preview
 positions (0.5 studs per metre, preview ground top at Y = 0):
@@ -83,9 +87,13 @@ positions (0.5 studs per metre, preview ground top at Y = 0):
 Expected runtime behaviour:
 
 - When `Workspace.LahoreCentralPreview` exists with its `Ground` folder, `Main` creates
-  `Workspace.PlayerSpawns.LahoreSpawn` (`SpawnLocation`, neutral, enabled) on Play and
-  logs `[PakistanLife] Lahore spawn pad ready on Multan Road near Chauburji at ...`.
-  Save the place in Studio if you want the imported preview to persist between sessions.
+  or reuses `Workspace.PlayerSpawns.LahoreSpawn` (`SpawnLocation`, neutral, enabled) on
+  Play and logs `[PakistanLife] Lahore spawn pad ready on Multan Road near Chauburji at
+  ...`. Save the place in Studio if you want a manually imported preview to persist
+  between sessions.
+- The standalone `PakistanLife-LahorePreview.rbxl` already contains the preview models and
+  the pre-placed `Workspace.PlayerSpawns.LahoreSpawn` pad. `Main` reuses that pad and
+  re-applies the same configuration on Play.
 - When the preview has not been imported, `Main` logs that the configured spawn pad was
   skipped and Play uses Roblox's default spawn; it does not place a pad over empty space.
 - The delivery terminal is still only created by `MissionService` when a Studio-owned
@@ -93,6 +101,21 @@ Expected runtime behaviour:
   `MissionService could not find Workspace.World` warning while the release gate is active.
 - `python -m unittest discover -s tests -p "test_*.py" -v` checks the location constants
   against the generated roads, building proxies and landmark footprints (11 tests).
+
+The standalone preview place and its static verification can be rebuilt without Roblox
+Studio:
+
+```powershell
+cd C:\Users\Administrator\PakistanLife
+rojo build default.project.json -o "$env:TEMP\PakistanLife-base.rbxl"
+lune run tools/roblox/build_lahore_place.luau "$env:TEMP\PakistanLife-base.rbxl" "PakistanLife-LahorePreview.rbxl" .
+lune run tools/roblox/verify_lahore_place.luau "PakistanLife-LahorePreview.rbxl"
+```
+
+The verifier checks 4,500 road segments, 500 places, 5,912 building proxies, 50 landmarks,
+20 colliding ground tiles, exactly one `LahoreSpawn` at the configured position, the
+embedded script modules, and the absence of `Workspace.World`. It is a file check, not a
+Studio Play test or owner visual approval.
 
 ### 1b. Studio place settings (manual — Rojo does not manage these)
 
@@ -109,7 +132,8 @@ Rojo never maps `Workspace` or place-level settings, so set them in Roblox Studi
 | `StarterGui/MainHUD` (Rojo-managed) | `ResetOnSpawn` / `IgnoreGuiInset` / `DisplayOrder` | `false` / `false` / `10` — applied by the `HUD` LocalScript at runtime; verify after Play |
 
 Expected Explorer hierarchy after connecting Rojo and running the two preview importers
-from `studio-tools/`:
+from `studio-tools/` (or after opening the standalone `PakistanLife-LahorePreview.rbxl`,
+which already has the preview models and `PlayerSpawns/LahoreSpawn` embedded):
 
 ```text
 Workspace
@@ -121,8 +145,8 @@ Workspace
 ├── LahoreCentralLandmarksPreview   (preview only; created by ImportLahoreCentralLandmarksPreview.lua)
 │   └── Landmarks
 ├── Vehicles                        (created by Main at runtime)
-├── PlayerSpawns                    (created by Main at runtime)
-│   └── LahoreSpawn (SpawnLocation) (created by Main at runtime when preview Ground exists)
+├── PlayerSpawns                    (created by Main at runtime; already present in the standalone preview file)
+│   └── LahoreSpawn (SpawnLocation) (created by Main when preview Ground exists, or reused from the standalone preview file)
 └── World                           (only if the Studio place already owns one; never created by code)
 
 ReplicatedStorage

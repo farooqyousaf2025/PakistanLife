@@ -159,6 +159,37 @@ The city importer replaces only `Workspace.LahoreCentralPreview`; the landmark i
 replaces only `Workspace.LahoreCentralLandmarksPreview`. Neither replaces `Workspace.World`,
 publishes the experience, or modifies DataStores.
 
+## Standalone preview place (offline build)
+
+Because Roblox Studio is not installed on the current build machine, a ready-to-open
+preview place is checked in at the repository root as
+**`PakistanLife-LahorePreview.rbxl`**. It was generated with Lune by running the same
+importer modules used by the Studio Command Bar tools against the generated roads,
+places, buildings and landmarks, and adding only `Workspace` preview content to the
+script tree from `default.project.json`.
+
+It contains:
+
+- `Workspace.LahoreCentralPreview` — 20 colliding ground tiles, 4,500 road parts, 500
+  place markers/labels, 5,912 non-colliding building proxies.
+- `Workspace.LahoreCentralLandmarksPreview` — 50 landmarks.
+- `Workspace.PlayerSpawns.LahoreSpawn` — the real Chauburji/Multan Road spawn pad.
+- No `Workspace.World`, no terrain replacement, and no delivery terminal.
+
+The checked-in `PakistanLife.rbxl` and any existing Studio-owned place are not modified.
+To rebuild and statically verify the standalone place:
+
+```powershell
+rojo build default.project.json -o "$env:TEMP\PakistanLife-base.rbxl"
+lune run tools/roblox/build_lahore_place.luau "$env:TEMP\PakistanLife-base.rbxl" "PakistanLife-LahorePreview.rbxl" .
+lune run tools/roblox/verify_lahore_place.luau "PakistanLife-LahorePreview.rbxl"
+```
+
+See `tools/roblox/README.md` for contents, checks and Studio steps. The 2D location
+overview `docs/preview-evidence/09-offline-location-setup-2026-12-30.png` is drawn from
+the same place geometry; it is static evidence only and does not replace Studio visual
+validation or owner approval.
+
 ## Preview location setup
 
 The placeholder blockout spawn/terminal coordinates were replaced with verified Central
@@ -169,12 +200,14 @@ Lahore positions on the preview road network (see `README.md` and `GameConfig.lu
 | Spawn pad `Workspace.PlayerSpawns.LahoreSpawn` | `(-2685.05, 3, 1747.29)` | Centred on a rendered Multan Road segment about 39 studs west of Chauburji; 7.6 studs from the nearest building proxy, 11.5 studs from the Chauburji footprint |
 | Delivery office terminal | `(-2615.38, 3, 1796.45)` | Centred on a rendered Multan Road segment about 46 studs east of Chauburji; 11.1 studs from the nearest building proxy, 17.2 studs from the Chauburji footprint; about 85 studs from spawn |
 
-`Main.server.lua` creates the `LahoreSpawn` `SpawnLocation` in the runtime
-`Workspace.PlayerSpawns` folder only when the preview's `Ground` folder is present. If
-the preview has not been imported it logs a diagnostic and leaves the default spawn
-alone. Nothing is written to `Workspace.World`, and the Studio tools still only replace
-their own preview models. The delivery terminal remains gated on a Studio-owned
-`Workspace.World` until gameplay work is approved.
+`Main.server.lua` creates or reuses the `LahoreSpawn` `SpawnLocation` in
+`Workspace.PlayerSpawns` only when the preview's `Ground` folder is present. If the
+preview has not been imported it logs a diagnostic and leaves the default spawn alone.
+Nothing is written to `Workspace.World`, and the Studio tools still only replace their own
+preview models. The standalone `PakistanLife-LahorePreview.rbxl` already contains this
+spawn pad; the runtime code applies the same configuration to it on Play. The delivery
+terminal remains gated on a Studio-owned `Workspace.World` until gameplay work is
+approved.
 
 `tests/test_lahore_location_config.py` checks the configured points against the
 generated roads, building proxies, landmark footprints, ground bounds and the importer's
@@ -213,6 +246,7 @@ https://docs.overturemaps.org/guides/transportation/.
   warning and does not create the terminal until gameplay is approved. Its configured
   position is now the real Multan Road location near Chauburji
   (`(-2615.38, 3, 1796.45)`), and Play on the preview spawns players on the configured
-  `Workspace.PlayerSpawns.LahoreSpawn` pad near Chauburji.
+  `Workspace.PlayerSpawns.LahoreSpawn` pad near Chauburji (pre-placed in
+  `PakistanLife-LahorePreview.rbxl`, or created at runtime after a manual Studio import).
 - The GitHub cloud build does not modify the Roblox place or the user's PC.
   Visual Studio testing and approval are still required.

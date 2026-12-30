@@ -15,11 +15,18 @@ Studio Output window contents with each test result.
       `LahoreLandmarkImporter` to `ModuleScript`, `Main` and `MissionService` to `Script`,
       `HUD` to `LocalScript`, and the generated preview data to `ReplicatedStorage.Shared`.
 - [x] `Workspace` is absent from `default.project.json`.
-- [x] Active Luau scripts parse with `luau-compile --only-parse` (12/12 files).
+- [x] Active Luau scripts parse with `luau-compile --only-parse` (14/14 files: 12 in
+      `src` + 2 in `tools/roblox`).
 - [x] `python -m unittest discover -s tests -p "test_*.py" -v` passes (11 tests:
   8 geospatial validator tests + 3 Lahore location config tests).
 - [x] `luau-lsp analyze --platform=roblox` with the Roblox global type definitions and
       a fresh Rojo sourcemap reports 0 diagnostics (2026-12-30).
+- [x] `rojo build default.project.json` + `lune run tools/roblox/build_lahore_place.luau`
+      builds `PakistanLife-LahorePreview.rbxl`.
+- [x] `lune run tools/roblox/verify_lahore_place.luau "PakistanLife-LahorePreview.rbxl"`
+      passes: 4,500 road parts, 500 place markers, 5,912 non-colliding building proxies,
+      50 landmarks, 20 colliding ground tiles, one `LahoreSpawn` pad, embedded scripts and
+      no `Workspace.World`. This is a static file check, not a Studio Play test.
 
 ## 2. Studio place settings and backup (manual, before Play)
 
@@ -37,7 +44,14 @@ Studio Output window contents with each test result.
 
 ## 3. Central Lahore preview validation (release gate)
 
-Run from the Studio Command Bar after Rojo syncs. See `docs/LAHORE_CENTRAL_PREVIEW.md`.
+**Fast path:** open the checked-in `PakistanLife-LahorePreview.rbxl` in Roblox Studio.
+It already contains the script tree, both preview models, the 20 ground tiles and a
+pre-placed `Workspace.PlayerSpawns.LahoreSpawn` pad, so steps 1–7 can be checked in the
+Explorer/Properties immediately and Play can be pressed without a Command Bar import.
+Use the manual path below if testing the Studio importers or a Rojo-connected place.
+
+Manual import path: run from the Studio Command Bar after Rojo syncs. See
+`docs/LAHORE_CENTRAL_PREVIEW.md`.
 
 1. Run `studio-tools/ImportLahoreCentralCityPreview.lua`.
 2. Confirm Output counters: 4,500 road segments, 500 important places, 5,912 building
@@ -62,13 +76,17 @@ Run from the Studio Command Bar after Rojo syncs. See `docs/LAHORE_CENTRAL_PREVI
      the delivery office position `(-2615.38, 3, 1796.45)`.
    - The character spawns on that pad; visually check that the pad is on the road and
      does not overlap the Chauburji landmark or nearby building proxies.
-   - Stop Play: the runtime-created `LahoreSpawn` pad is not saved into the place file.
-10. Record screenshots, Output logs and defects in issue #16/#17. The owner explicitly
-    approves or rejects the preview.
+   - In the standalone preview file the pad was pre-placed and simply reused by `Main`;
+     in a manually imported Studio place created at runtime, it is not saved into the
+     place file until the Studio owner saves it.
+10. Record screenshots, Output logs and defects in issue #16/#17. Add them to
+    `docs/preview-evidence/` if useful. The owner explicitly approves or rejects the
+    preview.
 
 ## 3b. Server startup and delivery terminal (after map approval)
 
-1. Open the place in Studio, start `rojo serve`, and connect Rojo.
+1. Open the place in Studio (for the standalone preview file, scripts are already
+   embedded; otherwise start `rojo serve` and connect Rojo).
 2. Press **Play** (F5).
 3. Confirm Output contains:
    - `[PakistanLife] Server bootstrap complete (v0.1.0).`
@@ -168,6 +186,8 @@ Use **Test → Local Server** with 2 players.
       safely with a diagnostic.
 - [ ] `python -m unittest discover -s tests -p "test_*.py" -v` passes (11 tests,
       including `tests/test_lahore_location_config.py`).
+- [ ] `lune run tools/roblox/verify_lahore_place.luau "PakistanLife-LahorePreview.rbxl"`
+      passes after rebuilding the standalone preview place.
 - [ ] No duplicate `PlayerDataService`, `MissionService`, `LahoreCentralImporter`, `LahoreLandmarkImporter` or `Main` instances in Studio.
 - [ ] Starting balance remains `5000`, delivery reward remains `500`, cooldown remains `30` unless a design change is approved.
 - [ ] Re-running Play with an existing `Workspace.World` never deletes the map.

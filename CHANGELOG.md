@@ -26,23 +26,50 @@ All notable changes to Pakistan Life are recorded in this file.
   preview data: coordinates inside the ground bounds, on a generated road centreline,
   clear of building proxies (≥5 studs) and landmark footprints (≥8 studs), and spawn yaw
   facing the delivery terminal.
-- `rokit.toml` now also lists Luau `0.751.0` and luau-lsp `1.71.0` so `rokit install`
-  provides the static-check tools used below.
+- `rokit.toml` now also lists Luau `0.751.0`, luau-lsp `1.71.0` and Lune `0.11.2` so
+  `rokit install` provides the static-check and offline place-build tools.
+- Offline standalone preview builder and verifier:
+  - `tools/roblox/build_lahore_place.luau` runs the real city and landmark importers
+    headlessly with Lune and writes a ready-to-open binary place.
+  - `PakistanLife-LahorePreview.rbxl` (generated 2026-12-30) contains the embedded
+    Rojo-built script tree, `Workspace.LahoreCentralPreview`,
+    `Workspace.LahoreCentralLandmarksPreview` and a pre-placed
+    `Workspace.PlayerSpawns.LahoreSpawn` pad at Chauburji/Multan Road, with no
+    `Workspace.World`. The existing `PakistanLife.rbxl` and any Studio-owned place are
+    untouched.
+  - `tools/roblox/verify_lahore_place.luau` statically verifies the saved place: 4,500
+    road parts, 500 place markers, 5,912 non-colliding building proxies, 50 landmarks, 20
+    colliding ground tiles covering the configured bounds, exactly one spawn pad at
+    `(-2685.05, 0.25, 1747.29)`, embedded scripts and absence of `Workspace.World`.
+  - `tools/roblox/README.md` documents rebuild, verification and Studio opening steps.
+- `docs/preview-evidence/09-offline-location-setup-2026-12-30.png`: 2D overview drawn
+  from the built place geometry, with whole-city coverage and a Chauburji/Multan Road
+  zoom showing the spawn pad, delivery office position and facing arrow. It is static
+  evidence, not a Studio screenshot or owner approval.
 
 #### Changed
 
 - `Main.server.lua` now has a `Folder?`-returning `ensureWorkspaceFolder` helper and
   ready-to-test spawn pad log output:
   `[PakistanLife] Lahore spawn pad ready on Multan Road near Chauburji at (x, y, z).`
+  It reuses an existing `LahoreSpawn` `SpawnLocation` (such as the one pre-placed in the
+  standalone preview place) and creates one only when missing.
+- `LahoreCentralImporter.lua` place labels now use the modern
+  `FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", SemiBold, Normal)`
+  API instead of the legacy `TextLabel.Font` enum property, so the importer works and
+  serializes correctly in both Roblox Studio and Lune.
 - Updated `README.md`, `docs/LAHORE_CENTRAL_PREVIEW.md`, `docs/ARCHITECTURE.md`,
-  `docs/SETUP.md`, `tests/TESTING.md` and `docs/preview-evidence/README.md` for the
-  real Lahore location setup, current workspace paths/toolchain and static checks.
+  `docs/SETUP.md`, `tests/TESTING.md`, `docs/preview-evidence/README.md` and added
+  `tools/roblox/README.md` for the real Lahore location setup, standalone preview place,
+  current workspace paths/toolchain and static checks.
   `tools/geospatial/overture_landmarks_to_luau.py` now resolves its output path relative
   to the repository, and tool README path examples use the current workspace path.
 - Verified on 2026-12-30: `python -m unittest discover -s tests -p "test_*.py" -v`
-  passes (11 tests), `rojo build` succeeds, all 12 Luau files parse with
-  `luau-compile --only-parse`, and `luau-lsp analyze --platform=roblox` reports
-  0 diagnostics.
+  passes (11 tests), `rojo build` succeeds, all 14 Luau files (12 in `src`, 2 in
+  `tools/roblox`) parse with `luau-compile --only-parse`, `luau-lsp analyze
+  --platform=roblox` reports 0 diagnostics, and the offline-built
+  `PakistanLife-LahorePreview.rbxl` passes `tools/roblox/verify_lahore_place.luau` with
+  no `Workspace.World`.
 
 ### Milestone 1 implementation pass (Lahore prototype scripts)
 

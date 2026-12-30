@@ -183,10 +183,10 @@ Current local map state (preview phase; the legacy procedural blockout was remov
 
 - `Main.server.lua` starts `PlayerDataService` and ensures the top-level
   `Workspace/Vehicles` and `Workspace/PlayerSpawns` folders exist (creating them only when
-  missing). When `Workspace.LahoreCentralPreview.Ground` exists it also creates the
-  runtime `Workspace/PlayerSpawns/LahoreSpawn` `SpawnLocation` at the configured real
-  Lahore position on Multan Road near Chauburji `(-2685.05, 3, 1747.29)`; without the
-  preview it logs a diagnostic and creates no pad. It never creates, deletes or modifies
+  missing). When `Workspace.LahoreCentralPreview.Ground` exists it creates or reuses the
+  `Workspace/PlayerSpawns/LahoreSpawn` `SpawnLocation` at the configured real Lahore
+  position on Multan Road near Chauburji `(-2685.05, 3, 1747.29)`; without the preview it
+  logs a diagnostic and creates no pad. It never creates, deletes or modifies
   `Workspace.World`.
 - Configured real location data: `GameConfig.Map` holds the 0.5 studs/metre scale,
   ground bounds `X -4480..3480`, `Z -3920..4580`, spawn name/position/yaw/pad size and
@@ -197,9 +197,17 @@ Current local map state (preview phase; the legacy procedural blockout was remov
 - Roblox Studio place settings that Rojo does not manage: `Workspace.StreamingEnabled = true`,
   `Gravity = 196.2`, `FallenPartsDestroyHeight = -500`, R15 avatars, Computer + Mobile
   devices, private development place and 12-player server size.
-- Active preview hierarchy (created on demand by the Studio tools/importers):
+- Active preview hierarchy (created on demand by the Studio tools/importers, or embedded
+  in the standalone preview place):
   `Workspace.LahoreCentralPreview/{Ground, MajorRoads, ImportantPlaces, Buildings}` and
   `Workspace.LahoreCentralLandmarksPreview/Landmarks`.
+- `PakistanLife-LahorePreview.rbxl` is a generated standalone preview place built offline
+  with `tools/roblox/build_lahore_place.luau` (Lune) and checked statically with
+  `tools/roblox/verify_lahore_place.luau`. It contains the Rojo-built script tree, both
+  preview models and the pre-placed `PlayerSpawns/LahoreSpawn` pad, but no
+  `Workspace.World`. It does not replace `PakistanLife.rbxl` or any Studio-owned place.
+  Asset generation stays outside Rojo; `default.project.json` still never maps
+  `Workspace`.
 - The preview importers touch only their own named preview models. `Workspace.World` is
   preserved untouched, and `MissionService` only creates the delivery terminal when a
   Studio-owned `Workspace.World` already exists.
@@ -223,9 +231,9 @@ Streaming rules:
 | Roblox experience | Existing owner-created experience; OpenCode must not create or publish it |
 | Project structure and Rojo mapping | Local baseline complete; Central Lahore preview importers and generated modules mapped; legacy `LahoreWorldGenerator` removed |
 | Shared config, schema v2 player data, PKR economy, delivery terminal, HUD | Implemented locally; Studio runtime tests pending; delivery terminal requires a Studio-owned `Workspace.World` |
-| Central Lahore map preview (release gate) | Overture roads/places, building massing proxies and 50-landmark preview implemented and generated locally; Studio visual validation and owner approval pending (issues #16/#17) |
+| Central Lahore map preview (release gate) | Overture roads/places, building massing proxies and 50-landmark preview implemented and generated locally; standalone `PakistanLife-LahorePreview.rbxl` built and statically verified offline; Studio visual validation and owner approval pending (issues #16/#17) |
 | Lahore terrain and detailed landmarks | Not started; preview models only, terrain pipeline tools present |
-| Player spawn and character | Real spawn pad configured on Multan Road near Chauburji and created at runtime when the preview ground exists; full character lifecycle/respawn handling and map verification pending and blocked by the map gate |
+| Player spawn and character | Real spawn pad configured on Multan Road near Chauburji, pre-placed in the standalone preview place and created or reused at runtime when the preview ground exists; Studio Play verification, full character lifecycle/respawn handling and owner map approval pending |
 | Basic driveable car | Not started — next code priority after verification |
 | Basic motorcycle | Not started |
 | Multiplayer testing | Pending Studio Local Server test with 2 players |

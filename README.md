@@ -52,7 +52,7 @@ PakistanLife/
 └── assets/
 ```
 
-The Lahore map stays inside Roblox Studio. Rojo only manages the script tree in `ReplicatedStorage.Shared`, `ReplicatedStorage.Remotes`, `ServerScriptService.Server` and `StarterGui.MainHUD`; **Workspace is intentionally not mapped**.
+The standalone preview place is `PakistanLife-LahorePreview.rbxl`; offline builder scripts live in `tools/roblox/`. The Lahore map stays inside Roblox Studio. Rojo only manages the script tree in `ReplicatedStorage.Shared`, `ReplicatedStorage.Remotes`, `ServerScriptService.Server` and `StarterGui.MainHUD`; **Workspace is intentionally not mapped**.
 
 ## Current phase: Central Lahore map preview (release gate)
 
@@ -79,12 +79,29 @@ Central Lahore preview positions (0.5 studs per metre, preview ground top at Y =
 `GameConfig.Map` holds the map scale, bounds, spawn name/position/yaw and pad size;
 `GameConfig.Missions.Delivery.TerminalPosition` holds the delivery office position.
 When `Workspace.LahoreCentralPreview` with its `Ground` folder exists, `Main` creates
-`Workspace.PlayerSpawns.LahoreSpawn` at runtime so Play starts at the real Chauburji
-location. If the preview has not been imported, no spawn pad is created and a diagnostic
-is printed. The delivery terminal still requires a Studio-owned `Workspace.World`, so it
-is not created in the preview-only place while the release gate is active.
-`tests/test_lahore_location_config.py` verifies the coordinates against the generated
-roads, building proxies and landmark footprints.
+(or reuses) `Workspace.PlayerSpawns.LahoreSpawn` at runtime so Play starts at the real
+Chauburji location. If the preview has not been imported, no spawn pad is created and a
+diagnostic is printed. The delivery terminal still requires a Studio-owned
+`Workspace.World`, so it is not created in the preview-only place while the release gate
+is active. `tests/test_lahore_location_config.py` verifies the coordinates against the
+generated roads, building proxies and landmark footprints.
+
+A ready-to-open standalone preview place is checked in as
+**`PakistanLife-LahorePreview.rbxl`**. It was built offline from the same importer modules
+and generated Lahore data, contains the full preview plus the real Chauburji/Multan Road
+spawn pad, keeps the script tree embedded, and has no `Workspace.World`. Open it directly
+in Roblox Studio and press **Play**; the existing `PakistanLife.rbxl` and any Studio-owned
+place are left untouched. To rebuild and verify it:
+
+```powershell
+rojo build default.project.json -o "$env:TEMP\PakistanLife-base.rbxl"
+lune run tools/roblox/build_lahore_place.luau "$env:TEMP\PakistanLife-base.rbxl" "PakistanLife-LahorePreview.rbxl" .
+lune run tools/roblox/verify_lahore_place.luau "PakistanLife-LahorePreview.rbxl"
+```
+
+See `tools/roblox/README.md`. The offline map overview is
+`docs/preview-evidence/09-offline-location-setup-2026-12-30.png`; it is not a substitute
+for Roblox Studio visual validation or owner approval (#16/#17).
 
 ## Approved architecture
 
@@ -110,7 +127,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the regional plan, servic
 | Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService`, ensures missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders, and creates the runtime `Workspace.PlayerSpawns.LahoreSpawn` pad at the real Multan Road/Chauburji location when the preview ground exists. The legacy world generator is removed; it never creates or modifies `Workspace.World` |
 | HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE | PAKISTAN`, and delivery notifications; hides the overlapping default player list and scales down on narrow phone screens |
 
-The delivery is a **physical terminal prototype**: when a Studio-owned `Workspace.World` exists, `MissionService` places the green `LahoreDeliveryOffice` terminal inside `Workspace.World.MissionPoints`; the server validates distance, profile and the 30-second cooldown, then awards PKR 500. Without `Workspace.World` (current preview-only place) the terminal is not created and the service logs a warning. In that preview place, Play still spawns the player on `Workspace.PlayerSpawns.LahoreSpawn` at Chauburji once the city preview has been imported. The car and motorcycle prototypes are parked on a separate local branch (`feature/milestone1-vehicles`) until the map is approved.
+The delivery is a **physical terminal prototype**: when a Studio-owned `Workspace.World` exists, `MissionService` places the green `LahoreDeliveryOffice` terminal inside `Workspace.World.MissionPoints`; the server validates distance, profile and the 30-second cooldown, then awards PKR 500. Without `Workspace.World` (current preview-only place) the terminal is not created and the service logs a warning. In that preview place, Play still spawns the player on `Workspace.PlayerSpawns.LahoreSpawn` at Chauburji once the city preview has been imported; the checked-in `PakistanLife-LahorePreview.rbxl` already includes that pad. The car and motorcycle prototypes are parked on a separate local branch (`feature/milestone1-vehicles`) until the map is approved.
 
 Generated modules are committed for the current preview snapshot; raw Overture downloads and intermediate GeoJSON stay outside Git. See `docs/LAHORE_CENTRAL_PREVIEW.md`.
 
@@ -118,7 +135,7 @@ Generated modules are committed for the current preview snapshot; raw Overture d
 
 - Roblox Studio on the owner's Studio PC for map preview import/visual approval (not installed on the current `C:\Users\Administrator` build machine)
 - OpenCode `2.6.6` (run `opencode.cmd` in PowerShell while the `opencode.ps1` wrapper is blocked by execution policy)
-- Rokit `1.2.0` with Rojo `7.8.1`, Luau `0.751.0` and luau-lsp `1.71.0` (see `rokit.toml`)
+- Rokit `1.2.0` with Rojo `7.8.1`, Luau `0.751.0`, luau-lsp `1.71.0` and Lune `0.11.2` (see `rokit.toml`)
 - Python 3 for the GIS/validation tools and tests
 - Git and GitHub
 
@@ -131,6 +148,7 @@ rokit install
 rojo --version
 rojo build default.project.json -o "$env:TEMP\PakistanLife-check.rbxl"
 python -m unittest discover -s tests -p "test_*.py" -v
+lune run tools/roblox/verify_lahore_place.luau "PakistanLife-LahorePreview.rbxl"
 rojo serve
 ```
 
