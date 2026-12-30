@@ -110,6 +110,9 @@ root:
 - The 2D location overview `09-offline-location-setup-2026-12-30.png` was generated from
   the place geometry and records the real Chauburji/Multan Road coordinates, clearances
   and spawn facing.
+- The work is on branch `feature/lahore-map-setup` (pushed to `origin`, draft PR #19
+  targeting `feature/lahore-central-buildings-preview`); nothing was merged or published
+  to Roblox.
 - This does not replace opening the place in Roblox Studio, Play-testing the spawn pad,
   capturing Studio screenshots, or the owner's explicit approval (#16/#17).
 

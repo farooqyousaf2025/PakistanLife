@@ -222,12 +222,14 @@ Studio requires API access for DataStore calls:
 The GitHub repository is `https://github.com/farooqyousaf2025/PakistanLife` (remote
 `origin`). `main` holds the baseline; work happens on feature branches and draft pull
 requests. The remote preview branch is `feature/lahore-central-buildings-preview` (PR
-#18), built on the Central Lahore roads/places branch from PR #8. Local commit
-`feature/lahore-map-setup` adds the real Lahore location configuration on top of that
-preview branch and stays local until the owner approves publishing it.
+#18), built on the Central Lahore roads/places branch from PR #8. Branch
+`feature/lahore-map-setup` adds the real Lahore location configuration and standalone
+offline-built preview place on top of that preview branch; it is pushed to `origin` with
+draft PR #19 targeting the preview branch. Both PRs remain open and unmerged.
 
 Open pull requests, the preview release gate (#16/#17) and the blocked gameplay stages
-(#10–#15) are tracked in GitHub Issues. Do not merge PR #8, start gameplay work, publish
-the experience, or push credentials without the project owner's explicit approval.
+(#10–#15) are tracked in GitHub Issues. Do not merge PR #8/#18/#19, start gameplay work,
+publish the experience, or push credentials without the project owner's explicit
+approval.
 
 Never commit Roblox cookies, passwords, API keys or `.env` files.

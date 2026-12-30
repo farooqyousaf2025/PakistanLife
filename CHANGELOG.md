@@ -70,6 +70,9 @@ All notable changes to Pakistan Life are recorded in this file.
   --platform=roblox` reports 0 diagnostics, and the offline-built
   `PakistanLife-LahorePreview.rbxl` passes `tools/roblox/verify_lahore_place.luau` with
   no `Workspace.World`.
+- Branch `feature/lahore-map-setup` was pushed to `origin` and draft PR #19 opened
+  against `feature/lahore-central-buildings-preview`. Nothing was merged or published to
+  Roblox; Studio Play validation and owner approval (#16/#17) remain required.
 
 ### Milestone 1 implementation pass (Lahore prototype scripts)
 
