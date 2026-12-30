@@ -19,7 +19,7 @@ Do not commit the PBF to this repository. It is a large source dataset and is up
 Use Python 3.10 or 3.11 in a dedicated virtual environment:
 
 ```powershell
-cd "C:\RobloxProjects\PakistanLife"
+cd "C:\Users\Administrator\PakistanLife"
 py -3.11 -m venv .venv-geospatial
 .\.venv-geospatial\Scripts\Activate.ps1
 python -m pip install --upgrade pip

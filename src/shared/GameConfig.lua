@@ -19,8 +19,9 @@ local GameConfig = {
 			Cooldown = 30,
 
 			-- Green delivery office terminal created by MissionService at runtime.
+			-- Central Lahore preview: east side of Multan Road, about 46 studs from Chauburji.
 			TerminalName = "LahoreDeliveryOffice",
-			TerminalPosition = Vector3.new(25, 3, -70),
+			TerminalPosition = Vector3.new(-2615.38, 3, 1796.45),
 			TerminalSize = Vector3.new(8, 6, 8),
 
 			PromptActionText = "Complete Delivery",
@@ -31,9 +32,23 @@ local GameConfig = {
 	},
 
 	Map = {
-		CitySize = 1200,
-		RoadWidth = 36,
-		SpawnPosition = Vector3.new(0, 5, 0),
+		-- Central Lahore preview (Overture/OSM data): Lahore-centred azimuthal equidistant
+		-- projection at 0.5 Roblox studs per metre. Preview ground top is Y = 0.
+		StudsPerMetre = 0.5,
+		GroundBounds = {
+			MinX = -4480,
+			MaxX = 3480,
+			MinZ = -3920,
+			MaxZ = 4580,
+		},
+
+		-- Spawn pad on Multan Road about 39 studs west of the Chauburji landmark.
+		-- SpawnYaw faces east along Multan Road toward the delivery terminal.
+		SpawnName = "LahoreSpawn",
+		SpawnPosition = Vector3.new(-2685.05, 3, 1747.29),
+		SpawnYaw = -2.1854,
+		SpawnPadSize = Vector3.new(8, 0.5, 8),
+		ReferenceLandmark = "Chauburji",
 	},
 
 	PlayerData = {

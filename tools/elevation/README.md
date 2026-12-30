@@ -15,7 +15,7 @@ Do not commit the raw raster to Git.
 ## Install
 
 ```powershell
-cd "C:\RobloxProjects\PakistanLife"
+cd "C:\Users\Administrator\PakistanLife"
 py -3.11 -m venv .venv-elevation
 .\.venv-elevation\Scripts\Activate.ps1
 python -m pip install --upgrade pip

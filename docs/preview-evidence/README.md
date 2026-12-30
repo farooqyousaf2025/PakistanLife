@@ -64,8 +64,29 @@ owner explicitly approves the preview.
   test even though no terminal is created without `Workspace.World`. This is pre-existing
   gameplay/HUD copy, intentionally not changed during the preview gate; it should be
   revisited with the gameplay work after the preview is approved.
-- `luau-lsp analyze` has not been re-run after the preview changes; tests, `luau-compile
-  --only-parse` and `rojo build` were used for this pass.
+- `luau-lsp analyze` was re-run on 2026-12-30 after the location-setup changes with the
+  Roblox global type definitions and a fresh Rojo sourcemap: 0 diagnostics (see the
+  follow-up section below). The original 2026-12-27 preview pass used tests,
+  `luau-compile --only-parse` and `rojo build`.
+
+## Follow-up static re-check (2026-12-30)
+
+The real Lahore location configuration was added without any Studio access on the build
+machine (`C:\Users\Administrator`):
+
+- Spawn pad `Workspace.PlayerSpawns.LahoreSpawn` at `(-2685.05, 3, 1747.29)` on Multan
+  Road about 39 studs west of Chauburji; delivery terminal position
+  `(-2615.38, 3, 1796.45)` about 46 studs east of Chauburji.
+- `Main.server.lua` creates the spawn pad at runtime only when
+  `Workspace.LahoreCentralPreview.Ground` exists; it never touches `Workspace.World`.
+- `python -m unittest discover -s tests -p "test_*.py" -v`: 11/11 pass (8 validator tests
+  and 3 location configuration tests checking road placement, building/landmark
+  clearance, ground bounds, scale and spawn facing).
+- `luau-compile --only-parse`: 12/12 active Luau files parse; `rojo build` succeeds;
+  `luau-lsp analyze --platform=roblox`: 0 diagnostics.
+- Studio Play verification of the new spawn pad (test checklist section 3 step 9 / 3b)
+  and the owner's visual approval remain open because Roblox Studio is not installed on
+  this build machine.
 
 ## Owner approval
 

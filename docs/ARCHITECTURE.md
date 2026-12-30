@@ -60,7 +60,7 @@ Shared across all regional places:
 | `src/server/MissionService.server.lua` | `ServerScriptService/Server/MissionService` | Neon green `LahoreDeliveryOffice` terminal with `ProximityPrompt` inside a Studio-owned `Workspace.World.MissionPoints`; server checks distance, profile and 30-second cooldown, then credits `PKR 500`. Logs a warning and creates nothing when `Workspace.World` is absent (current preview-only place) |
 | `src/server/LahoreCentralImporter.lua` | `ServerScriptService/Server/LahoreCentralImporter` | Builds `Workspace.LahoreCentralPreview` only: ground tiles, roads (budget spread over an 8×8 grid and prioritised by road class), important places and building massing proxies |
 | `src/server/LahoreLandmarkImporter.lua` | `ServerScriptService/Server/LahoreLandmarkImporter` | Builds `Workspace.LahoreCentralLandmarksPreview` only: 50 landmark archetype models; heights are visual estimates |
-| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data and creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without replacing existing instances; never creates or modifies `Workspace.World` |
+| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data, creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without replacing existing instances, and creates the runtime `Workspace.PlayerSpawns.LahoreSpawn` pad at the configured Chauburji/Multan Road position when `Workspace.LahoreCentralPreview.Ground` exists; never creates or modifies `Workspace.World` |
 | `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Reads `leaderstats.PKR`, shows `LAHORE | PAKISTAN`, delivery notifications, hides the overlapping default player list and scales for phone screens |
 
 The legacy procedural `LahoreWorldGenerator` was removed on 2026-12-27. The active map
@@ -181,9 +181,19 @@ Planned Lahore areas from the design proposal:
 
 Current local map state (preview phase; the legacy procedural blockout was removed):
 
-- `Main.server.lua` only starts `PlayerDataService` and ensures the top-level
+- `Main.server.lua` starts `PlayerDataService` and ensures the top-level
   `Workspace/Vehicles` and `Workspace/PlayerSpawns` folders exist (creating them only when
-  missing). It never creates, deletes or modifies `Workspace.World`.
+  missing). When `Workspace.LahoreCentralPreview.Ground` exists it also creates the
+  runtime `Workspace/PlayerSpawns/LahoreSpawn` `SpawnLocation` at the configured real
+  Lahore position on Multan Road near Chauburji `(-2685.05, 3, 1747.29)`; without the
+  preview it logs a diagnostic and creates no pad. It never creates, deletes or modifies
+  `Workspace.World`.
+- Configured real location data: `GameConfig.Map` holds the 0.5 studs/metre scale,
+  ground bounds `X -4480..3480`, `Z -3920..4580`, spawn name/position/yaw/pad size and
+  `Chauburji` reference landmark; `GameConfig.Missions.Delivery.TerminalPosition` is
+  `(-2615.38, 3, 1796.45)` on Multan Road about 46 studs east of Chauburji. Both points
+  lie on rendered primary-road segments and are verified against building proxies and
+  landmark footprints by `tests/test_lahore_location_config.py`.
 - Roblox Studio place settings that Rojo does not manage: `Workspace.StreamingEnabled = true`,
   `Gravity = 196.2`, `FallenPartsDestroyHeight = -500`, R15 avatars, Computer + Mobile
   devices, private development place and 12-player server size.
@@ -215,7 +225,7 @@ Streaming rules:
 | Shared config, schema v2 player data, PKR economy, delivery terminal, HUD | Implemented locally; Studio runtime tests pending; delivery terminal requires a Studio-owned `Workspace.World` |
 | Central Lahore map preview (release gate) | Overture roads/places, building massing proxies and 50-landmark preview implemented and generated locally; Studio visual validation and owner approval pending (issues #16/#17) |
 | Lahore terrain and detailed landmarks | Not started; preview models only, terrain pipeline tools present |
-| Player spawn and character | `Workspace.Vehicles` and `Workspace.PlayerSpawns` folders ensured at runtime; spawn selection and map verification pending and blocked by the map gate |
+| Player spawn and character | Real spawn pad configured on Multan Road near Chauburji and created at runtime when the preview ground exists; full character lifecycle/respawn handling and map verification pending and blocked by the map gate |
 | Basic driveable car | Not started — next code priority after verification |
 | Basic motorcycle | Not started |
 | Multiplayer testing | Pending Studio Local Server test with 2 players |

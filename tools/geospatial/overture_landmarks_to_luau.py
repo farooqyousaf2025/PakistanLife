@@ -9,9 +9,12 @@ SOURCE = Path(
     r"C:\PakistanLifeData\CentralLahoreBuildings\buildings.geojson"
 )
 
-OUTPUT = Path(
-    r"C:\RobloxProjects\PakistanLife-central-clean"
-    r"\src\shared\GeneratedLahoreLandmarks\Landmarks.lua"
+OUTPUT = (
+    Path(__file__).resolve().parents[2]
+    / "src"
+    / "shared"
+    / "GeneratedLahoreLandmarks"
+    / "Landmarks.lua"
 )
 
 SCALE = 0.5

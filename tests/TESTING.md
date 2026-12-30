@@ -15,10 +15,11 @@ Studio Output window contents with each test result.
       `LahoreLandmarkImporter` to `ModuleScript`, `Main` and `MissionService` to `Script`,
       `HUD` to `LocalScript`, and the generated preview data to `ReplicatedStorage.Shared`.
 - [x] `Workspace` is absent from `default.project.json`.
-- [x] Active Luau scripts parse with `luau-compile --only-parse`.
-- [x] `python -m unittest discover -s tests -p "test_*.py" -v` passes (8 tests).
-- [ ] Re-run `luau-lsp analyze` with current Roblox global type definitions (not yet re-run
-      after the preview importer changes).
+- [x] Active Luau scripts parse with `luau-compile --only-parse` (12/12 files).
+- [x] `python -m unittest discover -s tests -p "test_*.py" -v` passes (11 tests:
+  8 geospatial validator tests + 3 Lahore location config tests).
+- [x] `luau-lsp analyze --platform=roblox` with the Roblox global type definitions and
+      a fresh Rojo sourcemap reports 0 diagnostics (2026-12-30).
 
 ## 2. Studio place settings and backup (manual, before Play)
 
@@ -54,8 +55,16 @@ Run from the Studio Command Bar after Rojo syncs. See `docs/LAHORE_CENTRAL_PREVI
    duplicate preview models remain.
 8. Confirm `Workspace.World` is unchanged (or still absent) and no `Workspace.World` was
    created.
-9. Record screenshots, Output logs and defects in issue #16/#17. The owner explicitly
-   approves or rejects the preview.
+9. Press **Play** (F5) with the preview imported:
+   - Output includes `[PakistanLife] Lahore spawn pad ready on Multan Road near Chauburji at (-2685.05, 0.50, 1747.29).`
+   - `Workspace.PlayerSpawns.LahoreSpawn` exists as an 8×0.5×8 `SpawnLocation` centred
+     on Multan Road about 39 studs west of the Chauburji landmark, facing east toward
+     the delivery office position `(-2615.38, 3, 1796.45)`.
+   - The character spawns on that pad; visually check that the pad is on the road and
+     does not overlap the Chauburji landmark or nearby building proxies.
+   - Stop Play: the runtime-created `LahoreSpawn` pad is not saved into the place file.
+10. Record screenshots, Output logs and defects in issue #16/#17. The owner explicitly
+    approves or rejects the preview.
 
 ## 3b. Server startup and delivery terminal (after map approval)
 
@@ -63,7 +72,15 @@ Run from the Studio Command Bar after Rojo syncs. See `docs/LAHORE_CENTRAL_PREVI
 2. Press **Play** (F5).
 3. Confirm Output contains:
    - `[PakistanLife] Server bootstrap complete (v0.1.0).`
-4. World check:
+4. Spawn and world checks:
+   - **Preview imported (`Workspace.LahoreCentralPreview.Ground` exists):** Output includes
+     the `Lahore spawn pad ready on Multan Road near Chauburji` line and
+     `Workspace.PlayerSpawns.LahoreSpawn` is present. If a Studio-owned `Workspace.World`
+     also exists, Output prints `[PakistanLife] Existing Workspace.World preserved.` and
+     the MissionService ready line below.
+   - **No preview imported:** Output prints
+     `Workspace.LahoreCentralPreview ground not found; configured Lahore spawn pad skipped`
+     and Play uses Roblox's default spawn. No pad is created over empty space.
    - **No `Workspace.World` (preview-only place):** Output prints the
      `Workspace.World is empty` message and MissionService warns that the delivery
      terminal was not created. This is expected until gameplay is approved.
@@ -71,8 +88,9 @@ Run from the Studio Command Bar after Rojo syncs. See `docs/LAHORE_CENTRAL_PREVI
      `[PakistanLife] Existing Workspace.World preserved.` and
      `[PakistanLife] MissionService ready: Lahore Delivery (PKR 500, 30s cooldown) at the green terminal.`
 5. Confirm `Workspace.Vehicles` exists.
-6. Stop and press Play again: top-level folders must not be duplicated and existing world
-   content must be unchanged.
+6. Stop and press Play again: top-level folders must not be duplicated, exactly one
+   `Workspace.PlayerSpawns.LahoreSpawn` exists, and existing world content must be
+   unchanged.
 7. Confirm Rojo never lists `Workspace` in its instances.
 
 ## 4. Starting balance and HUD
@@ -95,10 +113,12 @@ Run from the Studio Command Bar after Rojo syncs. See `docs/LAHORE_CENTRAL_PREVI
 *Requires a Studio-owned `Workspace.World`; the delivery terminal is not created in the
 preview-only place.*
 
-1. Walk to the neon green `LahoreDeliveryOffice` terminal at about `(25, 3, -70)` inside
-   `Workspace.World.MissionPoints`. (If the Studio map already has something at that spot,
-   adjust `GameConfig.Missions.Delivery.TerminalPosition` instead of moving the part in
-   Studio.)
+1. Walk to the neon green `LahoreDeliveryOffice` terminal at about
+   `(-2615.38, 3, 1796.45)` on Multan Road near Chauburji (about 46 studs east of the
+   landmark and about 85 studs from the spawn pad) inside `Workspace.World.MissionPoints`.
+   (If the Studio map already has something at that spot, adjust
+   `GameConfig.Missions.Delivery.TerminalPosition` instead of moving the part in Studio;
+   keep the location tests passing.)
 2. On PC, hold **E**; on mobile, long-press the on-screen prompt button for
    `Complete Delivery — Lahore Delivery Office` (1 second hold, 12 stud range).
 3. Confirm balance changes from `PKR 5,000` to `PKR 5,500` exactly once, the HUD briefly
@@ -143,6 +163,11 @@ Use **Test → Local Server** with 2 players.
 ## 9. Regression checks after future edits
 
 - [ ] `Workspace` still absent from `default.project.json`.
+- [ ] `Workspace.PlayerSpawns` contains at most one runtime `LahoreSpawn` pad at the
+      configured Chauburji/Multan Road coordinates; a missing preview still skips it
+      safely with a diagnostic.
+- [ ] `python -m unittest discover -s tests -p "test_*.py" -v` passes (11 tests,
+      including `tests/test_lahore_location_config.py`).
 - [ ] No duplicate `PlayerDataService`, `MissionService`, `LahoreCentralImporter`, `LahoreLandmarkImporter` or `Main` instances in Studio.
 - [ ] Starting balance remains `5000`, delivery reward remains `500`, cooldown remains `30` unless a design change is approved.
 - [ ] Re-running Play with an existing `Workspace.World` never deletes the map.

@@ -4,7 +4,47 @@ All notable changes to Pakistan Life are recorded in this file.
 
 ## [Unreleased] - 2026-12-26
 
-Milestone 1 implementation pass (Lahore prototype scripts):
+### Map location setup (2026-12-30)
+
+#### Added
+
+- Real Central Lahore location configuration in `GameConfig`:
+  - Spawn pad `Workspace.PlayerSpawns.LahoreSpawn` at `(-2685.05, 3, 1747.29)` on
+    Multan Road about 39 studs west of the Chauburji landmark, facing east toward the
+    delivery office (`SpawnYaw = -2.1854`, 8×0.5×8 stud pad).
+  - Delivery office terminal position moved to `(-2615.38, 3, 1796.45)` on Multan Road
+    about 46 studs east of Chauburji, about 85 studs from the spawn pad.
+  - Map scale `0.5` studs per metre and `GroundBounds` (`X -4480..3480`,
+    `Z -3920..4580`) matching `LahoreCentralImporter.lua` and `generation.json`;
+    removed the obsolete blockout `CitySize = 1200` and `RoadWidth = 36` values.
+- `Main.server.lua` creates the runtime `LahoreSpawn` `SpawnLocation` inside
+  `Workspace.PlayerSpawns` only when `Workspace.LahoreCentralPreview` with its `Ground`
+  folder exists. It prints a diagnostic and leaves the default spawn alone when the
+  preview has not been imported, never modifies existing non-matching instances, and
+  never creates or changes `Workspace.World`.
+- `tests/test_lahore_location_config.py` verifies the config against the generated
+  preview data: coordinates inside the ground bounds, on a generated road centreline,
+  clear of building proxies (≥5 studs) and landmark footprints (≥8 studs), and spawn yaw
+  facing the delivery terminal.
+- `rokit.toml` now also lists Luau `0.751.0` and luau-lsp `1.71.0` so `rokit install`
+  provides the static-check tools used below.
+
+#### Changed
+
+- `Main.server.lua` now has a `Folder?`-returning `ensureWorkspaceFolder` helper and
+  ready-to-test spawn pad log output:
+  `[PakistanLife] Lahore spawn pad ready on Multan Road near Chauburji at (x, y, z).`
+- Updated `README.md`, `docs/LAHORE_CENTRAL_PREVIEW.md`, `docs/ARCHITECTURE.md`,
+  `docs/SETUP.md`, `tests/TESTING.md` and `docs/preview-evidence/README.md` for the
+  real Lahore location setup, current workspace paths/toolchain and static checks.
+  `tools/geospatial/overture_landmarks_to_luau.py` now resolves its output path relative
+  to the repository, and tool README path examples use the current workspace path.
+- Verified on 2026-12-30: `python -m unittest discover -s tests -p "test_*.py" -v`
+  passes (11 tests), `rojo build` succeeds, all 12 Luau files parse with
+  `luau-compile --only-parse`, and `luau-lsp analyze --platform=roblox` reports
+  0 diagnostics.
+
+### Milestone 1 implementation pass (Lahore prototype scripts)
 
 ### Added
 

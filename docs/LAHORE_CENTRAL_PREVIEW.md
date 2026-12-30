@@ -104,7 +104,8 @@ live world still require the development PC.
 ## Windows PowerShell
 
 Install the Overture client and projection dependency in your GIS virtual
-environment, then run from `C:\RobloxProjects\PakistanLife`:
+environment, then run from `C:\Users\Administrator\PakistanLife` (adjust the
+`C:\PakistanLifeData\gis-venv` path to your own GIS virtual environment):
 
 ```powershell
 & "C:\PakistanLifeData\gis-venv\Scripts\python.exe" -m pip install overturemaps pyproj
@@ -158,6 +159,27 @@ The city importer replaces only `Workspace.LahoreCentralPreview`; the landmark i
 replaces only `Workspace.LahoreCentralLandmarksPreview`. Neither replaces `Workspace.World`,
 publishes the experience, or modifies DataStores.
 
+## Preview location setup
+
+The placeholder blockout spawn/terminal coordinates were replaced with verified Central
+Lahore positions on the preview road network (see `README.md` and `GameConfig.lua`):
+
+| Location | Coordinates (studs) | Verified against generated preview data |
+| --- | --- | --- |
+| Spawn pad `Workspace.PlayerSpawns.LahoreSpawn` | `(-2685.05, 3, 1747.29)` | Centred on a rendered Multan Road segment about 39 studs west of Chauburji; 7.6 studs from the nearest building proxy, 11.5 studs from the Chauburji footprint |
+| Delivery office terminal | `(-2615.38, 3, 1796.45)` | Centred on a rendered Multan Road segment about 46 studs east of Chauburji; 11.1 studs from the nearest building proxy, 17.2 studs from the Chauburji footprint; about 85 studs from spawn |
+
+`Main.server.lua` creates the `LahoreSpawn` `SpawnLocation` in the runtime
+`Workspace.PlayerSpawns` folder only when the preview's `Ground` folder is present. If
+the preview has not been imported it logs a diagnostic and leaves the default spawn
+alone. Nothing is written to `Workspace.World`, and the Studio tools still only replace
+their own preview models. The delivery terminal remains gated on a Studio-owned
+`Workspace.World` until gameplay work is approved.
+
+`tests/test_lahore_location_config.py` checks the configured points against the
+generated roads, building proxies, landmark footprints, ground bounds and the importer's
+`GROUND_BOUNDS`/`generation.json` scale.
+
 ## Attribution and licensing
 
 Attribute Overture Maps Foundation and OpenStreetMap contributors where
@@ -188,6 +210,9 @@ https://docs.overturemaps.org/guides/transportation/.
   landmarks and roads during review.
 - The original `docs/SETUP.md` delivery-terminal flow requires a Studio-owned
   `Workspace.World`; the preview-only place has no `World`, so `MissionService` logs a
-  warning and does not create the terminal until gameplay is approved.
+  warning and does not create the terminal until gameplay is approved. Its configured
+  position is now the real Multan Road location near Chauburji
+  (`(-2615.38, 3, 1796.45)`), and Play on the preview spawns players on the configured
+  `Workspace.PlayerSpawns.LahoreSpawn` pad near Chauburji.
 - The GitHub cloud build does not modify the Roblox place or the user's PC.
   Visual Studio testing and approval are still required.
