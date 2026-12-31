@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "source": "OpenStreetMap via Overpass API",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "fetched_at_utc": "2026-12-31T06:04:00Z",
+  "projection": "+proj=aeqd +lat_0=31.5204 +lon_0=74.3587 +datum=WGS84 +units=m +no_defs (Vincenty geodesic implementation)",
+  "scale_studs_per_metre": 0.5,
+  "coordinate_note": "local AEQD metres multiplied by 0.5; points are {RobloxX, RobloxZ}; +Z is north",
+  "preview_bounds": {
+    "minX": -4480.0,
+    "maxX": 3480.0,
+    "minZ": -3920.0,
+    "maxZ": 4580.0
+  },
+  "counts": {
+    "boundaries": 2,
+    "majorLandmarks": 20,
+    "majorLandmarksInPreview": 20,
+    "places": 1964,
+    "placesInPreview": 1753,
+    "majorRoads": 3752,
+    "waterFeatures": 170
+  },
+  "topCategories": {
+    "amenity=place_of_worship": 697,
+    "leisure=park": 271,
+    "amenity=hospital": 197,
+    "office=government": 85,
+    "historic=tomb": 80,
+    "amenity=college": 72,
+    "tourism=attraction": 68,
+    "tourism=viewpoint": 65,
+    "amenity=university": 56,
+    "amenity=marketplace": 56,
+    "historic=monument": 36,
+    "amenity=police": 35,
+    "amenity=bus_station": 33,
+    "railway=station": 33,
+    "historic=manor": 26,
+    "amenity=cinema": 24,
+    "historic=city_gate": 16,
+    "amenity=library": 11,
+    "tourism=artwork": 10,
+    "tourism=museum": 9,
+    "leisure=sports_centre": 9,
+    "amenity=courthouse": 8,
+    "amenity=townhall": 8,
+    "historic=castle": 7
+  }
+}

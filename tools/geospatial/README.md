@@ -1,6 +1,45 @@
-# Lahore OSM vector tile builder
+# Lahore geospatial tools
 
-This is the first executable stage of the Pakistan Life geospatial pipeline. It converts a downloaded Geofabrik Pakistan OpenStreetMap PBF into compact 1 km GeoJSON tiles in a local metre-based coordinate system.
+## Active Lahore pipeline: Overpass API -> Luau (2026-12-31)
+
+The pipeline currently used for Lahore runs with only the Python standard library and
+does not need the Geofabrik `.osm.pbf` file or the third-party packages listed below:
+
+- `fetch_lahore_osm.py` queries the public Overpass API
+  (`https://overpass-api.de/api/interpreter`) and writes raw JSON to
+  `C:\PakistanLifeData\osm` (outside Git): `lahore_boundaries.json`,
+  `lahore_curated_landmarks.json`, `lahore_major_places.json`,
+  `lahore_major_roads.json`, `lahore_water.json` and `fetch-metadata.json`.
+  Re-running reuses existing files unless `--refresh` is passed.
+- `osm_lahore_to_luau.py` projects WGS84 coordinates with a pure-Python Vincenty
+  inverse geodesic and the Central Lahore azimuthal-equidistant frame (`lat_0=31.5204`,
+  `lon_0=74.3587`, `0.5` studs per metre, `+X` east, `+Z` north) and generates
+  `src/shared/GeneratedLahoreOSM/`: `Boundary.lua` (2 boundaries), `MajorLandmarks.lua`
+  (20 curated major landmarks with simplified footprint geometry),
+  `Places.lua` (1,964 named places, 1,753 inside preview bounds), `Roads.lua` (3,752
+  major road ways), `Water.lua` (170 features), `Index.lua` and `generation.json`.
+  It also writes the provenance manifest `data/geospatial/lahore-osm-manifest.json`.
+- `render_lahore_osm_map.py` renders a 1,600 x 1,000 PNG overview
+  (`docs/preview-evidence/10-osm-lahore-map-2026-12-31.png`) from the same raw extracts
+  with roads, water, 20 numbered curated landmarks, preview bounds, spawn marker and a
+  Lahore City Tehsil/District boundary inset.
+
+```powershell
+python tools\geospatial\fetch_lahore_osm.py
+python tools\geospatial\osm_lahore_to_luau.py
+python tools\geospatial\render_lahore_osm_map.py
+```
+
+Raw OSM JSON stays outside Git. Curated landmark geometry is simplified at a 0.5-stud
+tolerance; the 3D landmark model heights are visual estimates, not surveys. The
+curated 3D layer is built by `src/server/LahoreOSMLandmarkImporter.lua`.
+
+## Legacy / larger-extract path: Geofabrik PBF -> GeoJSON tiles
+
+This executable stage of the Pakistan Life geospatial pipeline converts a downloaded
+Geofabrik Pakistan OpenStreetMap PBF into compact 1 km GeoJSON tiles in a local
+metre-based coordinate system. It remains the plan for denser city-wide extraction once
+the larger PBF file and GIS packages are available.
 
 **This stage does not generate elevation, Roblox Terrain voxels, drivable roads, or detailed landmark models.** It prepares vector data only. Keep the current Studio map until a replacement is imported and tested.
 
@@ -19,7 +58,7 @@ Do not commit the PBF to this repository. It is a large source dataset and is up
 Use Python 3.10 or 3.11 in a dedicated virtual environment:
 
 ```powershell
-cd "C:\RobloxProjects\PakistanLife"
+cd "C:\Users\Administrator\PakistanLife"
 py -3.11 -m venv .venv-geospatial
 .\.venv-geospatial\Scripts\Activate.ps1
 python -m pip install --upgrade pip

@@ -238,7 +238,11 @@ local function buildPlace(parent, feature, counters, options)
     label.BackgroundTransparency = 0.15
     label.BorderSizePixel = 0
     label.Size = UDim2.fromScale(1, 1)
-    label.Font = Enum.Font.GothamSemibold
+    label.FontFace = Font.new(
+        "rbxasset://fonts/families/GothamSSm.json",
+        Enum.FontWeight.SemiBold,
+        Enum.FontStyle.Normal
+    )
     label.Text = name
     label.TextColor3 = Color3.fromRGB(255, 255, 255)
     label.TextScaled = true
