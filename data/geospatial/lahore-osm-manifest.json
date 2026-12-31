@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "source": "OpenStreetMap via Overpass API",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "fetched_at_utc": "2026-12-31T06:04:00Z",
+  "projection": "+proj=aeqd +lat_0=31.5204 +lon_0=74.3587 +datum=WGS84 +units=m +no_defs (Vincenty geodesic implementation)",
+  "scale_studs_per_metre": 0.5,
+  "coordinate_note": "local AEQD metres multiplied by 0.5; points are {RobloxX, RobloxZ}; +Z is north",
+  "preview_bounds": {
+    "minX": -4480.0,
+    "maxX": 3480.0,
+    "minZ": -3920.0,
+    "maxZ": 4580.0
+  },
+  "counts": {
+    "boundaries": 2,
+    "majorLandmarks": 20,
+    "majorLandmarksInPreview": 20,
+    "places": 1964,
+    "placesInPreview": 1753,
+    "majorRoads": 3752,
+    "waterFeatures": 170
+  },
+  "topCategories": {
+    "amenity=place_of_worship": 697,
+    "leisure=park": 271,
+    "amenity=hospital": 197,
+    "office=government": 85,
+    "historic=tomb": 80,
+    "amenity=college": 72,
+    "tourism=attraction": 68,
+    "tourism=viewpoint": 65,
+    "amenity=university": 56,
+    "amenity=marketplace": 56,
+    "historic=monument": 36,
+    "amenity=police": 35,
+    "amenity=bus_station": 33,
+    "railway=station": 33,
+    "historic=manor": 26,
+    "amenity=cinema": 24,
+    "historic=city_gate": 16,
+    "amenity=library": 11,
+    "tourism=artwork": 10,
+    "tourism=museum": 9,
+    "leisure=sports_centre": 9,
+    "amenity=courthouse": 8,
+    "amenity=townhall": 8,
+    "historic=castle": 7
+  },
+  "endpoint": "https://overpass-api.de/api/interpreter",
+  "boundaries": {
+    "LahoreCityTehsil": 16117507,
+    "LahoreDistrict": 16117666
+  },
+  "city_bbox": [
+    31.44004,
+    74.17369,
+    31.66988,
+    74.39038
+  ],
+  "preview_bbox": [
+    31.4496,
+    74.2644,
+    31.6031,
+    74.432
+  ],
+  "source_files": {
+    "lahore_boundaries.json": {
+      "bytes": 111230,
+      "sha256": "801a20f656cfb9d8480badf3a5ad679060b42cb7b25922ec94024ead347137d4"
+    },
+    "lahore_curated_landmarks.json": {
+      "bytes": 87402,
+      "sha256": "8eaa1551032cf7a2cd642d6a0209a1748b6880e5008b20e2f61ca7123a620812"
+    },
+    "lahore_major_places.json": {
+      "bytes": 574401,
+      "sha256": "23b2a028c8f9bf7d5ec5c600c55e83b2ed55cce4045f9d8cbe02e024b5a79d10"
+    },
+    "lahore_major_roads.json": {
+      "bytes": 3901373,
+      "sha256": "d1d23e937304b869a0885d28610e873b82b6b34f97b523a1274290009a9185bf"
+    },
+    "lahore_water.json": {
+      "bytes": 285802,
+      "sha256": "95b4bd195d70745a4bb9735d3f87354cec9d62839b49e41f804eef4d6adc55d1"
+    },
+    "fetch-metadata.json": {
+      "bytes": 4450,
+      "sha256": "3267f0df2f32194c1f756cdfbd6173ec6e76d8fdf285dc413299468cb41ad5e4"
+    }
+  },
+  "generated_modules": [
+    "Boundary.lua",
+    "Index.lua",
+    "MajorLandmarks.lua",
+    "Places.lua",
+    "Roads.lua",
+    "Water.lua"
+  ]
+}

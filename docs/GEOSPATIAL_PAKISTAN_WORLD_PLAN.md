@@ -8,7 +8,22 @@ Build one Pakistan-wide open-world experience as a set of connected, streamable 
 
 ### OpenStreetMap (OSM)
 
-Use the public Geofabrik Pakistan extract as the reproducible base dataset:
+**Implemented Lahore path (2026-12-31):** the current machine has no Geofabrik PBF or
+third-party GIS packages, so the working pipeline fetches OpenStreetMap through the
+public Overpass API (`tools/geospatial/fetch_lahore_osm.py`), keeps raw JSON outside Git
+under `C:\PakistanLifeData\osm`, and generates `src/shared/GeneratedLahoreOSM/` via
+`tools/geospatial/osm_lahore_to_luau.py`. It currently covers the Lahore City Tehsil and
+Lahore District boundaries, 1,964 named major places, 3,752 major road ways and 170
+water features in the Central Lahore preview extent, plus 20 curated major landmarks
+with footprint geometry rendered as non-colliding 3D preview models in
+`Workspace.LahoreOSMLandmarksPreview` (`LahoreOSMLandmarkImporter.lua`). See
+`docs/LAHORE_CENTRAL_PREVIEW.md` for the full pipeline and counts. The Geofabrik PBF
+route below remains the plan for denser, city-wide tile extraction (all road classes,
+buildings, land use and transport) once the larger source file and GIS tooling are
+available.
+
+For the wider city-wide extract, use the public Geofabrik Pakistan extract as the
+reproducible base dataset:
 
 - Download page: https://download.geofabrik.de/asia/pakistan/
 - Expected source format: `.osm.pbf`
@@ -46,6 +61,16 @@ Lahore is the first playable region, not a small generic city blockout. Initial 
 8. Gameplay layer: spawn locations, safe zones, job depots, delivery destinations, parking, vehicle dealerships, garages, emergency response stations and mission triggers.
 
 Named landmarks and transport features must be checked against current geographic source data before being placed. OSM is a base map, not a guarantee of exact building geometry or operational status.
+
+The first implemented OpenStreetMap-derived 3D landmark layer (2026-12-31) renders 20
+curated major landmarks at their real OSM footprint coordinates: Lahore Fort,
+Minar-e-Pakistan, Shalimar Gardens, Hazuri Bagh and Pavilion, Iqbal Park, Race Course
+Park, Jinnah Gardens, Lahore Zoo, Punjab Assembly, Lahore High Court, Chauburji, Islamic
+Summit Minar, tombs of Ali Mardan Khan, Jan Muhammad Hazoori and Mian Mir, Emporium
+Market, Liberty Market, Sher Singh's Baradari and Allama Iqbal International Airport.
+Badshahi Mosque, Wazir Khan Mosque, Lahore Museum and Lahore Railway Station remain in
+the existing 50-landmark Overture preview and can be promoted to OSM footprints in a
+later pass.
 
 ## Pakistan-wide expansion
 
@@ -95,7 +120,7 @@ The current `LahoreTerrainPreview` is only an artistic fringe preview. It is not
 
 ## Licensing and attribution
 
-OpenStreetMap data is licensed under ODbL. Public distribution must include visible OpenStreetMap attribution and make the ODbL availability clear. If distributing adapted OSM databases, comply with ODbL share-alike requirements. Do not copy Google Maps, proprietary map tiles, or copyrighted map content into this project.
+OpenStreetMap data is licensed under ODbL. Public distribution must include visible OpenStreetMap attribution and make the ODbL availability clear. The implemented Overpass pipeline records attribution in `data/geospatial/lahore-osm-manifest.json`, `src/shared/GeneratedLahoreOSM/Index.lua`, imported landmark model attributes and the evidence map `docs/preview-evidence/10-osm-lahore-map-2026-12-31.png`. If distributing adapted OSM databases, comply with ODbL share-alike requirements. Do not copy Google Maps, proprietary map tiles, or copyrighted map content into this project.
 
 Add an in-game credits panel and repository attribution file before public release. Keep the DEM source and its applicable terms/attribution recorded separately.
 

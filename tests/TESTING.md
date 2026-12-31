@@ -15,18 +15,23 @@ Studio Output window contents with each test result.
       `LahoreLandmarkImporter` to `ModuleScript`, `Main` and `MissionService` to `Script`,
       `HUD` to `LocalScript`, and the generated preview data to `ReplicatedStorage.Shared`.
 - [x] `Workspace` is absent from `default.project.json`.
-- [x] Active Luau scripts parse with `luau-compile --only-parse` (14/14 files: 12 in
-      `src` + 2 in `tools/roblox`).
-- [x] `python -m unittest discover -s tests -p "test_*.py" -v` passes (11 tests:
-  8 geospatial validator tests + 3 Lahore location config tests).
+- [x] Active Luau scripts parse with `luau-compile --only-parse` (14/14 non-generated
+      files: 8 in `src`, 4 in `studio-tools`, 2 in `tools/roblox`; the generated
+      `GeneratedLahoreOSM` modules are covered by `luau-lsp`).
+- [x] `python -m unittest discover -s tests -p "test_*.py" -v` passes (16 tests:
+  8 geospatial validator tests + 3 Lahore location config tests + 5 OpenStreetMap
+  Lahore tests in `tests/test_lahore_osm.py`).
 - [x] `luau-lsp analyze --platform=roblox` with the Roblox global type definitions and
-      a fresh Rojo sourcemap reports 0 diagnostics (2026-12-30).
+      a fresh Rojo sourcemap reports 0 diagnostics for `src` and `tools/roblox`
+      (re-run 2026-12-31 including the OSM modules/tools).
 - [x] `rojo build default.project.json` + `lune run tools/roblox/build_lahore_place.luau`
       builds `PakistanLife-LahorePreview.rbxl`.
 - [x] `lune run tools/roblox/verify_lahore_place.luau "PakistanLife-LahorePreview.rbxl"`
       passes: 4,500 road parts, 500 place markers, 5,912 non-colliding building proxies,
-      50 landmarks, 20 colliding ground tiles, one `LahoreSpawn` pad, embedded scripts and
-      no `Workspace.World`. This is a static file check, not a Studio Play test.
+      50 landmarks, 20 curated OSM landmarks (`Workspace.LahoreOSMLandmarksPreview`, all
+      non-colliding), 20 colliding ground tiles, one `LahoreSpawn` pad, embedded scripts
+      and `GeneratedLahoreOSM` modules, and no `Workspace.World`. This is a static file
+      check, not a Studio Play test.
 
 ## 2. Studio place settings and backup (manual, before Play)
 
@@ -45,8 +50,9 @@ Studio Output window contents with each test result.
 ## 3. Central Lahore preview validation (release gate)
 
 **Fast path:** open the checked-in `PakistanLife-LahorePreview.rbxl` in Roblox Studio.
-It already contains the script tree, both preview models, the 20 ground tiles and a
-pre-placed `Workspace.PlayerSpawns.LahoreSpawn` pad, so steps 1–7 can be checked in the
+It already contains the script tree, all three preview models (city, 50 landmarks and
+20 OSM landmarks), the 20 ground tiles and a pre-placed
+`Workspace.PlayerSpawns.LahoreSpawn` pad, so steps 1–7 can be checked in the
 Explorer/Properties immediately and Play can be pressed without a Command Bar import.
 Use the manual path below if testing the Studio importers or a Rojo-connected place.
 
@@ -65,8 +71,16 @@ Manual import path: run from the Studio Command Bar after Rojo syncs. See
    walls (`CanCollide = false`).
 6. Run `studio-tools/ImportLahoreCentralLandmarksPreview.lua`. Confirm Output reports
    50 landmarks and `Workspace.LahoreCentralLandmarksPreview.Landmarks` exists.
-7. Run both importers a second time: only the named preview models are replaced and no
-   duplicate preview models remain.
+6b. Run `studio-tools/ImportLahoreOSMLandmarksPreview.lua`. Confirm Output reports
+    `OSM landmarks: 20, generated instances: 932` and
+    `Workspace.LahoreOSMLandmarksPreview.Landmarks` exists with stylised models at real
+    OpenStreetMap coordinates (Lahore Fort, Minar-e-Pakistan, Shalimar Gardens,
+    Chauburji, Lahore Zoo, Allama Iqbal International Airport, etc.), all non-colliding
+    and carrying OSM id/lat/lon/archetype/ODbL source attributes. Review the OSM
+    overview map `docs/preview-evidence/10-osm-lahore-map-2026-12-31.png` for expected
+    landmark positions.
+7. Run all three importers a second time: only the three named preview models are
+   replaced and no duplicate preview models remain.
 8. Confirm `Workspace.World` is unchanged (or still absent) and no `Workspace.World` was
    created.
 9. Press **Play** (F5) with the preview imported:
@@ -184,10 +198,11 @@ Use **Test → Local Server** with 2 players.
 - [ ] `Workspace.PlayerSpawns` contains at most one runtime `LahoreSpawn` pad at the
       configured Chauburji/Multan Road coordinates; a missing preview still skips it
       safely with a diagnostic.
-- [ ] `python -m unittest discover -s tests -p "test_*.py" -v` passes (11 tests,
-      including `tests/test_lahore_location_config.py`).
+- [ ] `python -m unittest discover -s tests -p "test_*.py" -v` passes (16 tests,
+      including `tests/test_lahore_location_config.py` and `tests/test_lahore_osm.py`).
 - [ ] `lune run tools/roblox/verify_lahore_place.luau "PakistanLife-LahorePreview.rbxl"`
       passes after rebuilding the standalone preview place.
-- [ ] No duplicate `PlayerDataService`, `MissionService`, `LahoreCentralImporter`, `LahoreLandmarkImporter` or `Main` instances in Studio.
+- [ ] No duplicate `PlayerDataService`, `MissionService`, `LahoreCentralImporter`, `LahoreLandmarkImporter`, `LahoreOSMLandmarkImporter` or `Main` instances in Studio.
+- [ ] `Workspace.LahoreOSMLandmarksPreview` keeps 20 curated OSM landmarks at their real OSM coordinates, all non-colliding, and Rojo still never lists `Workspace`.
 - [ ] Starting balance remains `5000`, delivery reward remains `500`, cooldown remains `30` unless a design change is approved.
 - [ ] Re-running Play with an existing `Workspace.World` never deletes the map.

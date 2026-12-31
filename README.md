@@ -26,29 +26,33 @@ PakistanLife/
 │   │   ├── PlayerDataService.lua
 │   │   ├── MissionService.server.lua
 │   │   ├── LahoreCentralImporter.lua
-│   │   └── LahoreLandmarkImporter.lua
+│   │   ├── LahoreLandmarkImporter.lua
+│   │   └── LahoreOSMLandmarkImporter.lua
 │   ├── client/
 │   │   └── HUD.client.lua
 │   └── shared/
 │       ├── GameConfig.lua
 │       ├── GeneratedLahoreCentral/       (Index, Roads, Places + generation.json)
 │       ├── GeneratedLahoreCentralBuildings/Buildings.lua (+ buildings-generation.json)
-│       └── GeneratedLahoreLandmarks/Landmarks.lua
+│       ├── GeneratedLahoreLandmarks/Landmarks.lua
+│       └── GeneratedLahoreOSM/           (Boundary, MajorLandmarks, Places, Roads, Water, Index + generation.json)
 ├── studio-tools/
 │   ├── ImportLahoreCentralCityPreview.lua
 │   ├── ImportLahoreCentralLandmarksPreview.lua
-│   └── ImportLahoreCentralPreview.lua
+│   ├── ImportLahoreCentralPreview.lua
+│   └── ImportLahoreOSMLandmarksPreview.lua
 ├── tools/
 │   ├── geospatial/
 │   └── elevation/
-├── data/
+├── data/ (geospatial/lahore-osm-manifest.json)
 ├── docs/
 │   ├── LAHORE_CENTRAL_PREVIEW.md, ARCHITECTURE.md, SETUP.md, ...
 │   └── preview-evidence/
 ├── tests/
 │   ├── TESTING.md
 │   ├── test_validate_lahore_central.py
-│   └── test_lahore_location_config.py
+│   ├── test_lahore_location_config.py
+│   └── test_lahore_osm.py
 └── assets/
 ```
 
@@ -58,11 +62,14 @@ The standalone preview place is `PakistanLife-LahorePreview.rbxl`; offline build
 
 The legacy procedural `LahoreWorldGenerator` was removed. The active map pipeline is the
 Central Lahore preview built from Overture Maps data (roads, places, building massing
-proxies) plus the 50-landmark preview:
+proxies), the 50-landmark preview and an OpenStreetMap Lahore layer (boundaries, major
+roads, water, named places and 20 curated 3D major landmarks at real OSM coordinates):
 
 - `docs/LAHORE_CENTRAL_PREVIEW.md` — full pipeline, limits, Studio commands and review notes.
 - `studio-tools/ImportLahoreCentralCityPreview.lua` — creates/replaces only `Workspace.LahoreCentralPreview`.
 - `studio-tools/ImportLahoreCentralLandmarksPreview.lua` — creates/replaces only `Workspace.LahoreCentralLandmarksPreview`.
+- `studio-tools/ImportLahoreOSMLandmarksPreview.lua` — creates/replaces only `Workspace.LahoreOSMLandmarksPreview` (20 curated OpenStreetMap major landmarks).
+- OpenStreetMap Lahore pipeline: `tools/geospatial/fetch_lahore_osm.py` (Overpass API; raw data outside Git in `C:\PakistanLifeData\osm`), `tools/geospatial/osm_lahore_to_luau.py` (generates `src/shared/GeneratedLahoreOSM/`), `tools/geospatial/render_lahore_osm_map.py` (evidence map) and `src/server/LahoreOSMLandmarkImporter.lua`. Data (c) OpenStreetMap contributors, ODbL 1.0.
 - Gameplay issues #10–#15 on GitHub stay blocked until the preview is validated in Roblox Studio and explicitly approved by the project owner. Never modify `Workspace.World` while previewing.
 
 ### Initial Lahore location setup
@@ -88,8 +95,9 @@ generated roads, building proxies and landmark footprints.
 
 A ready-to-open standalone preview place is checked in as
 **`PakistanLife-LahorePreview.rbxl`**. It was built offline from the same importer modules
-and generated Lahore data, contains the full preview plus the real Chauburji/Multan Road
-spawn pad, keeps the script tree embedded, and has no `Workspace.World`. Open it directly
+and generated Lahore data, contains the full preview, the 20 OpenStreetMap major
+landmarks and the real Chauburji/Multan Road spawn pad, keeps the script tree and
+`GeneratedLahoreOSM` modules embedded, and has no `Workspace.World`. Open it directly
 in Roblox Studio and press **Play**; the existing `PakistanLife.rbxl` and any Studio-owned
 place are left untouched. To rebuild and verify it:
 
@@ -99,9 +107,10 @@ lune run tools/roblox/build_lahore_place.luau "$env:TEMP\PakistanLife-base.rbxl"
 lune run tools/roblox/verify_lahore_place.luau "PakistanLife-LahorePreview.rbxl"
 ```
 
-See `tools/roblox/README.md`. The offline map overview is
-`docs/preview-evidence/09-offline-location-setup-2026-12-30.png`; it is not a substitute
-for Roblox Studio visual validation or owner approval (#16/#17).
+See `tools/roblox/README.md`. The offline map overviews are
+`docs/preview-evidence/09-offline-location-setup-2026-12-30.png` and the OpenStreetMap
+Lahore map `docs/preview-evidence/10-osm-lahore-map-2026-12-31.png`; they are not a
+substitute for Roblox Studio visual validation or owner approval (#16/#17).
 
 ## Approved architecture
 
@@ -124,16 +133,17 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the regional plan, servic
 | Delivery mission | `src/server/MissionService.server.lua` | Neon green `LahoreDeliveryOffice` part with a `ProximityPrompt` in `Workspace.World.MissionPoints` at `(-2615.38, 3, 1796.45)`; server validates distance, profile and 30-second cooldown before awarding `PKR 500` |
 | City preview | `src/server/LahoreCentralImporter.lua` | Builds `Workspace.LahoreCentralPreview` from generated roads (13,578 features), places (1,500) and building proxies (5,912). Road budget (4,500 segments) is spread over an 8×8 grid and prioritised by road class so the whole city extent is covered; ground uses 4×5 tiles. Only preview limits apply (`MaxInstances = 13000`, `MaxPlaces = 500`, `MaxBuildings = 6000`) |
 | Landmark preview | `src/server/LahoreLandmarkImporter.lua` | Builds `Workspace.LahoreCentralLandmarksPreview` with 50 medium-detail landmark archetypes (mosque, tomb, gate, church, civic, historic); heights are visual estimates |
+| OSM landmark preview | `src/server/LahoreOSMLandmarkImporter.lua` | Builds `Workspace.LahoreOSMLandmarksPreview` with 20 curated OpenStreetMap major landmarks at real OSM footprint coordinates (Lahore Fort, Minar-e-Pakistan, Shalimar Gardens, Chauburji, Lahore Zoo, Allama Iqbal International Airport and others); stylised models, heights are visual estimates, all parts non-colliding. Wider OSM Lahore data (2 boundaries, 1,964 places, 3,752 major roads, 170 water features) lives in `ReplicatedStorage.Shared.GeneratedLahoreOSM`; data (c) OpenStreetMap contributors, ODbL 1.0 |
 | Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService`, ensures missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders, and creates the runtime `Workspace.PlayerSpawns.LahoreSpawn` pad at the real Multan Road/Chauburji location when the preview ground exists. The legacy world generator is removed; it never creates or modifies `Workspace.World` |
 | HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE | PAKISTAN`, and delivery notifications; hides the overlapping default player list and scales down on narrow phone screens |
 
 The delivery is a **physical terminal prototype**: when a Studio-owned `Workspace.World` exists, `MissionService` places the green `LahoreDeliveryOffice` terminal inside `Workspace.World.MissionPoints`; the server validates distance, profile and the 30-second cooldown, then awards PKR 500. Without `Workspace.World` (current preview-only place) the terminal is not created and the service logs a warning. In that preview place, Play still spawns the player on `Workspace.PlayerSpawns.LahoreSpawn` at Chauburji once the city preview has been imported; the checked-in `PakistanLife-LahorePreview.rbxl` already includes that pad. The car and motorcycle prototypes are parked on a separate local branch (`feature/milestone1-vehicles`) until the map is approved.
 
-Generated modules are committed for the current preview snapshot; raw Overture downloads and intermediate GeoJSON stay outside Git. See `docs/LAHORE_CENTRAL_PREVIEW.md`.
+Generated modules are committed for the current preview snapshot; raw Overture downloads, intermediate GeoJSON and raw OpenStreetMap JSON (`C:\PakistanLifeData\osm`) stay outside Git, with only compact generated modules and `data/geospatial/lahore-osm-manifest.json` committed. See `docs/LAHORE_CENTRAL_PREVIEW.md`.
 
 ## Toolchain
 
-- Roblox Studio on the owner's Studio PC for map preview import/visual approval (not installed on the current `C:\Users\Administrator` build machine)
+- Roblox Studio `0.751.0` and the Rojo `7.8.1` plugin are installed on this machine; map preview import, Studio screenshots and the project owner's visual approval are still required (#16/#17)
 - OpenCode `2.6.6` (run `opencode.cmd` in PowerShell while the `opencode.ps1` wrapper is blocked by execution policy)
 - Rokit `1.2.0` with Rojo `7.8.1`, Luau `0.751.0`, luau-lsp `1.71.0` and Lune `0.11.2` (see `rokit.toml`)
 - Python 3 for the GIS/validation tools and tests

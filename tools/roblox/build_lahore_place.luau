@@ -5,10 +5,10 @@
 --   lune run tools/roblox/build_lahore_place.luau <base.rbxl> <output.rbxl> [repoRoot]
 --
 -- <base.rbxl> is the script-only place built from default.project.json. Rojo does not
--- map Workspace there. This script adds ONLY Workspace.LahoreCentralPreview and
--- Workspace.LahoreCentralLandmarksPreview by running the same importer modules used by
--- the Studio Command Bar tools, then writes a binary Roblox place file.
--- It never creates or modifies Workspace.World.
+-- map Workspace there. This script adds ONLY Workspace.LahoreCentralPreview,
+-- Workspace.LahoreCentralLandmarksPreview and Workspace.LahoreOSMLandmarksPreview by
+-- running the same importer modules used by the Studio Command Bar tools, then writes
+-- a binary Roblox place file. It never creates or modifies Workspace.World.
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -70,6 +70,7 @@ local roads = readModule("src/shared/GeneratedLahoreCentral/Roads.lua")
 local places = readModule("src/shared/GeneratedLahoreCentral/Places.lua")
 local buildings = readModule("src/shared/GeneratedLahoreCentralBuildings/Buildings.lua")
 local landmarks = readModule("src/shared/GeneratedLahoreLandmarks/Landmarks.lua")
+local osmLandmarks = readModule("src/shared/GeneratedLahoreOSM/MajorLandmarks.lua")
 
 local features = {}
 for _, road in ipairs(roads) do
@@ -105,11 +106,21 @@ local landmarkModel, landmarkStats = landmarkImporter.Preview(landmarks, {
 	GroundY = 0,
 })
 
-assert(cityModel ~= nil and landmarkModel ~= nil, "Preview models were not created")
+local osmLandmarkImporter = loadImporter("src/server/LahoreOSMLandmarkImporter.lua", workspace, warnFunction)
+local osmLandmarkModel, osmLandmarkStats = osmLandmarkImporter.Preview(osmLandmarks, {
+	PreviewName = "LahoreOSMLandmarksPreview",
+	MaxLandmarks = 30,
+	MaxInstances = 6000,
+	GroundY = 0,
+	LabelDistance = 1400,
+})
+
+assert(cityModel ~= nil and landmarkModel ~= nil and osmLandmarkModel ~= nil, "Preview models were not created")
 assert(cityStats.Roads == 4500, "Expected 4,500 road segments, got " .. tostring(cityStats.Roads))
 assert(cityStats.Places == 500, "Expected 500 important places, got " .. tostring(cityStats.Places))
 assert(cityStats.Buildings == #buildings, "Expected every building proxy to be used")
 assert(landmarkStats.Landmarks == 50, "Expected 50 landmarks, got " .. tostring(landmarkStats.Landmarks))
+assert(osmLandmarkStats.Landmarks == #osmLandmarks, "Expected every curated OSM landmark, got " .. tostring(osmLandmarkStats.Landmarks))
 assert(workspace:FindFirstChild("World") == nil, "Workspace.World must not exist in the preview place")
 
 -- Pre-place the real Chauburji/Multan Road spawn pad so the standalone preview place
@@ -142,5 +153,6 @@ fs.writeFile(outputPath, placeBytes)
 print(string.format("City preview: %d road segments, %d places, %d buildings, %d instances",
 	cityStats.Roads, cityStats.Places, cityStats.Buildings, cityStats.Instances))
 print(string.format("Landmark preview: %d landmarks, %d instances", landmarkStats.Landmarks, landmarkStats.Instances))
+print(string.format("OSM landmark preview: %d landmarks, %d instances", osmLandmarkStats.Landmarks, osmLandmarkStats.Instances))
 print(string.format("Workspace.World present: %s", tostring(workspace:FindFirstChild("World") ~= nil)))
 print(string.format("Saved %s (%d bytes)", outputPath, #placeBytes))

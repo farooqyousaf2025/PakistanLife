@@ -4,6 +4,73 @@ All notable changes to Pakistan Life are recorded in this file.
 
 ## [Unreleased] - 2026-12-26
 
+### OpenStreetMap Lahore map and 3D major landmarks (2026-12-31)
+
+#### Added
+
+- OpenStreetMap Lahore extract pipeline using only the Python standard library and the
+  public Overpass API (because the full Geofabrik PBF and third-party GIS packages are
+  unavailable on this machine):
+  - `tools/geospatial/fetch_lahore_osm.py` fetches Lahore City Tehsil and Lahore District
+    boundaries, 1,964 named major places across Lahore City, 3,752 major road ways
+    (motorway through tertiary and links) and 170 water features in the Central Lahore
+    preview extent, plus 20 curated major landmarks with full footprint geometry. Raw
+    JSON stays outside Git under `C:\PakistanLifeData\osm` with `fetch-metadata.json`
+    recording endpoint, timestamps, element counts, attribution and ODbL licence.
+  - `tools/geospatial/osm_lahore_to_luau.py` projects WGS84 coordinates with a pure-Python
+    Vincenty inverse geodesic and Central Lahore azimuthal-equidistant frame at
+    0.5 studs per metre, then generates compact modules under
+    `src/shared/GeneratedLahoreOSM/`: `Boundary.lua` (Lahore City Tehsil 434 points,
+    Lahore District 1,624 points), `MajorLandmarks.lua` (20 curated landmarks with
+    simplified footprint rings), `Places.lua` (1,964 named places), `Roads.lua` (3,752
+    major ways), `Water.lua` (170 features), `Index.lua` and `generation.json`.
+  - `data/geospatial/lahore-osm-manifest.json` records source-file hashes, counts,
+    projection, attribution and licence without committing raw OSM extracts.
+  - `tools/geospatial/render_lahore_osm_map.py` renders a deterministic PNG overview
+    `docs/preview-evidence/10-osm-lahore-map-2026-12-31.png` (1,600 x 1,000) with Lahore
+    City Tehsil/District boundary inset, major OSM roads, water, numbered curated
+    landmarks, preview bounds and spawn.
+- Curated 3D major landmark layer at real OpenStreetMap coordinates:
+  - `src/server/LahoreOSMLandmarkImporter.lua` builds `Workspace.LahoreOSMLandmarksPreview`
+    with 20 footprint-based stylised placeholder models (Lahore Fort, Minar-e-Pakistan,
+    Shalimar Gardens, Hazuri Bagh and Pavilion, Iqbal Park, Race Course Park, Jinnah
+    Gardens, Lahore Zoo, Punjab Assembly, Lahore High Court, Chauburji, Islamic Summit
+    Minar, tombs of Ali Mardan Khan, Jan Muhammad Hazoori and Mian Mir, Emporium Market,
+    Liberty Market, Sher Singh's Baradari, Allama Iqbal International Airport). All parts
+    are non-colliding, labels are compact billboards, and heights are marked as visual
+    estimates. Each model records OSM type/id, lat/lon, archetype and ODbL source
+    attributes.
+  - `studio-tools/ImportLahoreOSMLandmarksPreview.lua` creates/replaces only that named
+    preview model in Studio without touching `Workspace.World`.
+  - `tools/roblox/build_lahore_place.luau` and `verify_lahore_place.luau` now build and
+    statically verify the OSM layer (`Workspace.LahoreOSMLandmarksPreview`: 20 landmarks,
+    932 instances) alongside the existing city and 50-landmark previews.
+  - Rebuilt `PakistanLife-LahorePreview.rbxl` (3,218,560 bytes) includes the OSM landmark
+    layer while preserving the earlier models, spawn pad and absence of
+    `Workspace.World`.
+- `tests/test_lahore_osm.py` adds 5 tests covering OSM projection against known landmarks,
+  generated module counts/attribution/manifest, the 20 curated landmark records,
+  importer/builder/verifier/Studio-tool wiring and the evidence PNG/no-raw-data-in-Git
+  rule.
+
+#### Changed
+
+- Updated `README.md`, `docs/LAHORE_CENTRAL_PREVIEW.md`, `docs/SETUP.md`,
+  `docs/GEOSPATIAL_PAKISTAN_WORLD_PLAN.md`, `docs/preview-evidence/README.md`,
+  `tools/geospatial/README.md`, `tools/roblox/README.md` and `tests/TESTING.md` for the
+  OpenStreetMap pipeline, curated 3D landmarks, attribution and current Studio/Rojo setup.
+- Verified on 2026-12-31: 16/16 Python tests pass (11 existing + 5 OSM), 14/14 active Luau
+  files parse with `luau-compile --only-parse`, `luau-lsp analyze --platform=roblox`
+  reports 0 diagnostics for `src`, `tools/roblox` and the OSM Studio tool,
+  `rojo build` succeeds, and the
+  offline-built `PakistanLife-LahorePreview.rbxl` passes
+  `tools/roblox/verify_lahore_place.luau` with 4,500 roads, 500 places, 5,912 buildings,
+  50 landmarks, 20 OSM landmarks, 20 colliding ground tiles, one `LahoreSpawn` pad and no
+  `Workspace.World`.
+- Branch `feature/lahore-map-setup` is committed/pushed for draft PR #19. Nothing was
+  merged or published to Roblox; Studio visual validation and owner approval (#16/#17)
+  remain required.
+
 ### Map location setup (2026-12-30)
 
 #### Added
