@@ -5,12 +5,14 @@ Studio Output window contents with each test result.
 
 ## 1. Static checks (run locally, no Studio needed)
 
+- [x] `python -m unittest discover -s tests` validates UC 1 boundary clipping.
 - [x] `rojo build default.project.json` completes without errors.
-- [x] Rojo tree maps `GameConfig` and `PlayerDataService` and `LahoreWorldGenerator` to
-      `ModuleScript`, `Main` and `MissionService` to `Script`, and `HUD` to `LocalScript`.
+- [x] Rojo tree maps `GameConfig` and `PlayerDataService` to `ModuleScript`,
+      `Main` and `MissionService` to `Script`, and `HUD` to `LocalScript`.
 - [x] `Workspace` is absent from `default.project.json`.
-- [x] All six Luau files parse with the official Luau `0.751` compiler (`luau-compile --only-parse`).
-- [x] `luau-lsp analyze` with current Roblox global type definitions reports zero diagnostics.
+- [x] All Luau files parse with the official Luau `0.751` compiler (`luau-compile --only-parse`).
+- [ ] Re-run `luau-lsp analyze` with Roblox globals; `luau-lsp` is not available through
+      this workspace's current Rokit manifest.
 
 ## 2. Studio place settings (manual, before Play)
 
@@ -19,33 +21,37 @@ Studio Output window contents with each test result.
 - [ ] Avatars: **R15**; devices: **Computer** and **Mobile** enabled.
 - [ ] `Workspace.StreamingEnabled = true`, `Workspace.Gravity = 196.2`,
       `Workspace.FallenPartsDestroyHeight = -500`.
-- [ ] Explorer has `Workspace/World/{Roads, Buildings, Landmarks, MissionPoints}`,
-      `Workspace/Vehicles`, `Workspace/PlayerSpawns`, and `StarterGui/MainHUD` with `HUD` inside
+- [ ] Explorer has `Workspace/Vehicles`, `Workspace/PlayerSpawns`, and
+      `StarterGui/MainHUD` with `HUD` inside
       (the HUD script sets `ResetOnSpawn = false` at runtime; verify after Play).
 - [ ] Old loose copies of the five scripts at other Explorer paths were removed so only the
       Rojo-managed instances exist.
 
-## 3. Server startup, world generation and spawning
+## 3. Server startup and clean reset
 
 1. Open the place in Studio, start `rojo serve`, and connect Rojo.
 2. Press **Play** (F5).
 3. Confirm Output contains:
    - `[PakistanLife] Server bootstrap complete (v0.1.0).`
-   - `[PakistanLife] MissionService ready: Lahore Delivery (PKR 500, 30s cooldown) at the green terminal.`
-4. World check — exactly one of these must appear:
-   - **Empty place (no `Workspace.World`):** `[PakistanLife] Lahore prototype generated.` Explorer shows `Workspace.World` with `Roads`, `Buildings`, `Landmarks`, `MissionPoints`, and `Workspace.PlayerSpawns.LahoreSpawn`. Landmarks visible: `BadshahiMosque`, `MinarEPakistan`, `LibertyMarket`.
-   - **Existing Studio map (`Workspace.World` already present):** `[PakistanLife] Existing Workspace.World preserved (Rojo does not manage Workspace).` The existing map must be unchanged.
-5. Confirm `Workspace.Vehicles` exists and `Workspace.World.MissionPoints.LahoreDeliveryOffice` exists (neon green terminal).
-6. Stop and press Play again. The existing `Workspace.World` must be preserved (the
-   generator must not delete or rebuild a map it did not create in this session), and
-   top-level folders must not be duplicated.
-7. Confirm the character spawns on the spawn pad and can walk onto the main road.
+   - MissionService startup message appears for the Studio-authored map.
+4. Confirm `Workspace.World.Locations.UC1` remains present and no other UC is created.
+   After the manual import, confirm its `MapSource` and provisional `BoundaryStatus`
+   attributes, real road network, readable mapped place/footprint labels, highlighted
+   park and water outlines, and OSM attribution sign.
+5. For a map imported before the visibility update, run `UC1WorldGenerator.Build()` once
+   from the Studio Command Bar. Confirm `UC1.FeatureVisuals` has `VisualVersion = 1`,
+   contains the highlighted feature labels/outlines, and marks building height as unknown
+   when OSM has no height/level tags. Run `Build()` again and confirm the layer is not
+   duplicated.
+6. Confirm `Workspace.Vehicles` / `Workspace.PlayerSpawns` exist without duplication.
+7. Stop and press Play again; top-level folders must not be duplicated.
 8. Confirm Rojo never lists `Workspace` in its managed instances.
+9. Confirm server startup never creates or replaces UC 1 map geometry.
 
 ## 4. Starting balance and HUD
 
 - [ ] HUD card appears in the top-right corner showing `PAKISTAN LIFE`, `PKR 5,000`,
-      `LAHORE | PAKISTAN`, and `Delivery office ready: earn PKR 500.`
+      `LAHORE | UC 1: SHAHDARA`, and `Delivery office ready: earn PKR 500.`
 - [ ] Roblox's default player list (top-right) is hidden so it does not cover the HUD card.
 - [ ] `player.leaderstats.PKR` exists on the server and equals `5000` for a new profile.
 - [ ] With DataStore access enabled: complete a delivery, stop, restart, and confirm the
@@ -59,10 +65,9 @@ Studio Output window contents with each test result.
 
 ## 5. Delivery terminal and cooldown
 
-1. Walk to the neon green `LahoreDeliveryOffice` terminal at about `(25, 3, -70)` beside the
-   central north-south road. In the generated blockout its plot is kept clear of buildings.
-   (If your own Studio map already has something at that spot, adjust
-   `GameConfig.Missions.Delivery.TerminalPosition` instead of moving the part in Studio.)
+1. Walk to the neon green `LahoreDeliveryOffice` terminal near `(-98, 3, 646)` beside the
+   mapped Shahdara Lari Ada bus station. If another Studio-authored part occupies that
+   coordinate, adjust `GameConfig.Missions.Delivery.TerminalPosition`.
 2. On PC, hold **E**; on mobile, long-press the on-screen prompt button for
    `Complete Delivery — Lahore Delivery Office` (1 second hold, 12 stud range).
 3. Confirm balance changes from `PKR 5,000` to `PKR 5,500` exactly once, the HUD briefly
@@ -90,7 +95,7 @@ Use **Test → Local Server** with 2 players.
 - [ ] Triggering the prompt from far away is rejected by the server distance check
       (`Rejected far-away delivery prompt`).
 - [ ] Cash, reward, cooldown and city are never read from client arguments.
-- [ ] `PlayerDataService` and `LahoreWorldGenerator` exist only under `ServerScriptService.Server`
+- [ ] `PlayerDataService` exists only under `ServerScriptService.Server`
       and are not present in `ReplicatedStorage` or any client-visible service.
 - [ ] Old schema v1 data (`cash`, `missionsCompleted`, `lastDeliveryCompletedAt`,
       `schemaVersion = 1`) loads with its cash and mission count intact and is saved as schema v2.
@@ -107,6 +112,21 @@ Use **Test → Local Server** with 2 players.
 ## 9. Regression checks after future edits
 
 - [ ] `Workspace` still absent from `default.project.json`.
-- [ ] No duplicate `PlayerDataService`, `MissionService`, `LahoreWorldGenerator` or `Main` instances in Studio.
+- [ ] Server startup does not create or replace any map instances.
+- [ ] No UC 2 is shown or generated in this place. UC-to-UC travel remains unavailable
+      until another UC place exists and its server-owned destination ID is configured.
+- [ ] HUD identifies the active location as `LAHORE | UC 1: SHAHDARA`.
+- [ ] The UC 1 boundary remains marked provisional and the in-game map sign includes OSM attribution.
+- [ ] Building footprints with no OSM height/level tags remain outlines; no exact building
+      heights are inferred.
+- [ ] No duplicate `PlayerDataService`, `MissionService` or `Main` instances in Studio.
 - [ ] Starting balance remains `5000`, delivery reward remains `500`, cooldown remains `30` unless a design change is approved.
-- [ ] Re-running Play with an existing `Workspace.World` never deletes the map.
+
+## 10. Prototype vehicle checks
+
+- [ ] Spawn a car and motorcycle with the bottom-left vehicle panel.
+- [ ] Sitting in the `DriverSeat` enables W/S and A/D movement on PC.
+- [ ] Mobile ContextAction buttons provide forward, reverse, left and right controls.
+- [ ] The server rejects unknown vehicle types and input values outside `-1` to `1`.
+- [ ] Despawn removes only the player's active prototype vehicle.
+- [ ] Leaving the server removes the player's active vehicle and spawn/input cooldown entries.

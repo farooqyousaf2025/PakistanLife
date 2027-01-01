@@ -45,12 +45,19 @@ Future regions:
 - Azad Jammu and Kashmir
 
 Regional architecture:
-- Build Pakistan as connected regional places inside one Roblox experience, not one continuously loaded map.
-- Initial regional place: Lahore.
+- Build Pakistan as one Roblox experience with regions grouped logically; do not load the
+  whole country into one place/server.
+- Each gameplay place contains exactly one Union Council (UC) map. Lahore is the first
+  region, and its UC maps are separate places inside the experience.
+- Normal Roblox servers for a UC place host multiple players in that UC. A player can
+  travel independently to any other UC place that has been created.
+- Initial playable location: Lahore UC 1.
 - Planned regional places: Islamabad/Rawalpindi, Karachi, Peshawar, Quetta, and Northern Pakistan (Hunza, Skardu, Swat and Azad Jammu and Kashmir).
 - Regional expansion order: Lahore, Islamabad/Rawalpindi, Karachi, Peshawar, Quetta, Northern Pakistan, then remaining regions.
 - Share player profiles and economy across places through the experience's DataStores.
-- Use TeleportService for regional travel. Never trust TeleportData for cash, ownership, inventory or rewards; the destination server must load and validate the player's profile.
+- Use TeleportService for travel between UC places and regional places. Never trust
+  TeleportData for cash, ownership, inventory or rewards; the destination server must load
+  and validate the player's profile.
 
 Map creation approach (approved): real geographic layout, simplified Roblox terrain.
 
@@ -157,7 +164,11 @@ The project source code and GitHub repository must remain under the user's contr
 - Map creation: real geographic layout with simplified Roblox terrain.
 - Game ownership: the user's personal Roblox account.
 - Target devices: PC + Mobile (Windows PC, Android and iOS phones and tablets).
-- Build regions as separate places inside one Roblox experience. Implement regional travel only when the first two regional places exist; Lahore comes first.
+- Build regions inside one Roblox experience, with each UC as its own place. Each
+  place/server loads only that UC; players travel independently to any existing UC place
+  and can join its other players. Lahore comes first.
+- Implement UC travel when at least two UC places exist. Add destinations only after their
+  maps and place IDs exist; never guess IDs or generate empty placeholder UCs.
 - Keep money, inventory, property ownership, businesses and rewards server-authoritative.
 - Grow the codebase in phases. Do not create empty placeholder services or remotes.
 - `PlayerDataService` owns profile persistence. A future `EconomyService` should own server-side wallet transactions and use `PlayerDataService` for saving; never let two modules write the same wallet independently.

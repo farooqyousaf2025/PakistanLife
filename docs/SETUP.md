@@ -41,9 +41,18 @@ Lahore map remains untouched inside Roblox Studio.
 2. Choose **File → Save to File As…** and save a backup as `C:\RobloxProjects\PakistanLife\PakistanLife.rbxl` (or another backup location outside the Rojo-managed folders).
 3. Confirm the backup opens correctly before connecting Rojo.
 
-If the place has no `Workspace.World` at all, `Main` generates a simple procedural Lahore
-blockout (roads, placeholder buildings, three landmark blocks, a spawn pad and an open
-plot for the delivery terminal). If `Workspace.World` already exists, it is preserved.
+The UC 1 map importer creates `Workspace.World.Locations.UC1` in Roblox Studio.
+After syncing scripts, verify the Studio Command Bar contains exactly
+`require(game.ServerScriptService.Server.UC1WorldGenerator).Build()` before running it.
+Do not run old text already in the Command Bar: a previous session found a destructive
+clear-Workspace command there, and it was not executed. Inspect the place and save it
+after the helper reports success. Server startup does not generate maps. The import
+creates a provisional Shahdara boundary, clipped OpenStreetMap roads, mapped places,
+green/water outlines, building-footprint outlines and a spawn. Existing UC 1 map content
+is deliberately preserved: if `Workspace.World.Locations.UC1` already contains a map,
+review and back it up before manually removing it in Studio. The source boundary has no
+verified UC number and the import does not invent missing building heights. Rojo still
+excludes `Workspace`; no other UC map belongs in this place.
 
 ### 1b. Studio place settings (manual — Rojo does not manage these)
 
@@ -59,40 +68,50 @@ Rojo never maps `Workspace` or place-level settings, so set them in Roblox Studi
 | `Workspace` properties | `FallenPartsDestroyHeight` | `-500` |
 | `StarterGui/MainHUD` (Rojo-managed) | `ResetOnSpawn` / `IgnoreGuiInset` / `DisplayOrder` | `false` / `false` / `10` — applied by the `HUD` LocalScript at runtime; verify after Play |
 
-Expected Explorer hierarchy when testing from an empty place (Rojo creates the
-ReplicatedStorage, ServerScriptService and StarterGui script instances; `Main`,
-`LahoreWorldGenerator` and `MissionService` create the Workspace folders and terminal at
-runtime):
+Expected Explorer hierarchy after Rojo sync and one-time map seeding (Workspace is not
+Rojo-managed):
 
 ```text
 Workspace
 ├── World
-│   ├── Roads
-│   ├── Buildings
-│   ├── Landmarks
+│   ├── Locations
+│   │   └── UC1
+│   │       ├── Terrain
+│   │       ├── Roads
+│   │       ├── BuildingFootprints
+│   │       ├── GreenAreas
+│   │       ├── Water
+│   │       ├── Places
+│   │           ├── FeatureVisuals (added when upgrading an existing UC 1 map)
+│   │       ├── Boundary
+│   │       └── SpawnPoints
 │   └── MissionPoints
 ├── Vehicles
 └── PlayerSpawns
 
 ReplicatedStorage
 ├── Remotes
-│   └── EconomyUpdate (RemoteEvent)
+│   ├── EconomyUpdate (RemoteEvent)
+│   └── VehicleRequest (RemoteEvent)
 └── Shared
     └── GameConfig (ModuleScript)
 
 ServerScriptService
 └── Server
     ├── Main (Script)
-    ├── LahoreWorldGenerator (ModuleScript)
     ├── MissionService (Script)
+    ├── UC1MapData (ModuleScript)
+    ├── UC1WorldGenerator (ModuleScript)
+    ├── VehicleService (Script)
     └── PlayerDataService (ModuleScript)
 
 StarterGui
 └── MainHUD (ScreenGui)
-    └── HUD (LocalScript)
+    ├── HUD (LocalScript)
+    └── VehicleControls (LocalScript)
 ```
 
-Do not paste the five scripts manually into Studio if Rojo is connected: duplicate copies
+Do not paste the scripts manually into Studio if Rojo is connected: duplicate copies
 under other paths would run twice. The Rojo-managed `ServerScriptService/Server` folder is
 the single location expected by this project.
 
@@ -102,7 +121,7 @@ The Rojo mapping creates or replaces these instances when connected:
 
 - `ReplicatedStorage/Shared/GameConfig`
 - `ReplicatedStorage/Remotes/EconomyUpdate`
-- `ServerScriptService/Server` (and its children `Main`, `PlayerDataService`, `MissionService`, `LahoreWorldGenerator`)
+- `ServerScriptService/Server` (and its children `Main`, `PlayerDataService`, `MissionService`)
 - `StarterGui/MainHUD` (and its child `HUD`)
 
 The local Luau files in this repository are the single source of truth. If the Studio
@@ -111,7 +130,9 @@ matching local files or move the old Studio copies to a backup folder before con
 Do not keep two competing copies of the same service.
 
 **Workspace is not part of `default.project.json`**, so connecting Rojo will not delete or
-replace Lahore terrain, roads, buildings, props or spawn locations.
+replace map instances. Each UC is its own Roblox place; players can travel independently
+to other UC places after those maps and place IDs are available. Do not copy multiple UC
+maps into this place.
 
 ### 3. Connect Rojo in Roblox Studio
 

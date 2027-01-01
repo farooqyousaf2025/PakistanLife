@@ -15,6 +15,10 @@
 
         "EconomyUpdate": {
           "$className": "RemoteEvent"
+        },
+
+        "VehicleRequest": {
+          "$className": "RemoteEvent"
         }
       }
     },

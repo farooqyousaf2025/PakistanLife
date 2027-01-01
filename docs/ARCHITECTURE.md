@@ -11,7 +11,7 @@ claim that every proposed system is already implemented.
 | Map creation | **Real geographic layout, simplified Roblox terrain** | Major roads and landmarks follow Lahore's real layout, using OpenStreetMap or public datasets under their licences, converted into stylized low-detail geometry. No exact architectural replicas in Milestone 1. |
 | Game ownership | **User's personal Roblox account** | The experience, assets and GitHub repository remain under the owner's control. |
 | Target devices | **PC + Mobile** | Windows PC, Android and iOS phones and tablets. Milestone 1 acceptance is tested on PC and mobile, including touch controls and responsive UI. |
-| Experience model | **One Roblox experience, multiple regional places** | Lahore is the first playable place. Other regions are added as separate places later. |
+| Experience model | **One Roblox experience, one UC per place** | Lahore UC 1 is the first playable place. Each later UC is a separate place, so one map is loaded per server. |
 | Workspace management | **Roblox Studio only** | Rojo does not map Workspace. Terrain, buildings, roads and streaming settings are never overwritten by a Rojo sync. |
 
 ## 2. Regional architecture
@@ -19,28 +19,34 @@ claim that every proposed system is already implemented.
 ```text
 Pakistan Life (one Roblox experience)
 │
-├── Lahore                    Phase 1 — first playable region
-├── Islamabad / Rawalpindi    Phase 2
-├── Karachi                   Phase 3
-├── Peshawar                  Phase 4
-├── Quetta                    Phase 5
-├── Northern Pakistan         Phase 6 — Hunza, Skardu, Swat, AJK
-└── Remaining regions         Phase 7 — Multan, Faisalabad and others
+├── Lahore
+│   ├── UC 1                  Phase 1 — first playable place
+│   ├── UC 2                  Added when its map/place is ready
+│   └── ...
+├── Islamabad / Rawalpindi    Later region; each UC gets its own place
+├── Karachi                   Later region; each UC gets its own place
+├── Peshawar                  Later region; each UC gets its own place
+├── Quetta                    Later region; each UC gets its own place
+├── Northern Pakistan         Hunza, Skardu, Swat and AJK
+└── Remaining regions         Multan, Faisalabad and others
 ```
 
-Shared across all regional places:
+Each place runs normal Roblox servers for that single UC. Players in a server can meet and
+play together; a player who travels does not replace the map for players who stay behind.
+
+Shared across all UC and regional places:
 
 - Player profiles and virtual PKR through the experience's DataStores.
 - Server-side validation, reward rules and ownership records.
-- TeleportService for intercity travel.
+- TeleportService for per-player UC and intercity travel.
 - Shared Luau modules and configuration.
 
 ### Regional travel rules
 
 - Each region is a separate place inside the same Roblox experience; DataStores are
   scoped to the experience, not to an individual place.
-- Regional travel is **not part of Milestone 1**. It is implemented only after at least
-  two regional places exist and the owner approves publishing them.
+- UC travel is implemented once at least two UC places exist. Intercity travel is added
+  once the target regional place exists and the owner approves publishing it.
 - Destination place IDs are selected by server code, never by an arbitrary value sent
   from a client.
 - Before a teleport, the source server saves the profile. The destination server reloads
@@ -48,6 +54,19 @@ Shared across all regional places:
   never trusted from `TeleportData`.
 - Travel implementation must handle failed teleports, player leaving mid-travel and
   duplicate-session protection.
+
+### Union Council locations
+
+- Each UC is its own Roblox place, and each server loads only that UC's map.
+- Players travel independently to any existing UC place; normal destination-place servers
+  allow them to meet and play with other users in that UC.
+- Destination place IDs come from a server-owned allowlist, never arbitrary client input.
+  Reload the player's profile from DataStore at the destination; TeleportData may identify
+  a requested location but never carries economy or ownership state.
+- The current place contains UC 1 only. Add travel destinations after their UC maps and
+  places exist; do not create empty placeholders or guess place IDs.
+- The initial Shahdara UC 1 selection uses the clearly provisional 2017 boundary included
+  under `assets/maps/`; its published source has no verified UC number.
 
 ## 3. Service boundaries
 
@@ -58,9 +77,12 @@ Shared across all regional places:
 | `src/shared/GameConfig.lua` | `ReplicatedStorage/Shared/GameConfig` | Shared city, economy, mission and map rules |
 | `src/server/PlayerDataService.lua` | `ServerScriptService/Server/PlayerDataService` | Server-only profile persistence (schema v2), migration/sanitising and the `leaderstats.PKR` wallet display |
 | `src/server/MissionService.server.lua` | `ServerScriptService/Server/MissionService` | Neon green `LahoreDeliveryOffice` terminal with `ProximityPrompt`; server checks distance, profile and 30-second cooldown, then credits `PKR 500` |
-| `src/server/LahoreWorldGenerator.lua` | `ServerScriptService/Server/LahoreWorldGenerator` | Opt-in procedural Lahore blockout; only runs when `Workspace.World` is missing and never removes a world it did not create |
-| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data, creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without replacing existing instances, and calls the world generator only when `Workspace.World` is missing |
-| `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Reads `leaderstats.PKR`, shows `LAHORE | PAKISTAN`, delivery notifications, hides the overlapping default player list and scales for phone screens |
+| `src/server/Main.server.lua` | `ServerScriptService/Server/Main` | Starts player data and creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without replacing existing instances; it does not generate maps |
+| `src/server/UC1MapData.lua` | `ServerScriptService/Server/UC1MapData` | OSM-derived road, place and outline geometry plus the provisional Shahdara boundary; not used to generate maps at runtime |
+| `src/server/UC1WorldGenerator.lua` | `ServerScriptService/Server/UC1WorldGenerator` | One-time Studio Command Bar importer for the source-grounded UC 1 map; not called at runtime |
+| `src/server/VehicleService.server.lua` | `ServerScriptService/Server/VehicleService` | Free prototype car and motorcycle spawning with server-validated, capped driving input |
+| `src/client/HUD.client.lua` | `StarterGui/MainHUD/HUD` | Reads `leaderstats.PKR`, shows `LAHORE | UC 1: SHAHDARA`, delivery notifications, hides the overlapping default player list and scales for phone screens |
+| `src/client/VehicleControls.client.lua` | `StarterGui/MainHUD/VehicleControls` | Spawn/despawn buttons and PC/mobile drive controls |
 
 The current delivery prototype is a **physical green terminal** at
 `GameConfig.Missions.Delivery.TerminalPosition` inside `Workspace.World.MissionPoints`.
@@ -147,12 +169,17 @@ The Studio-side target layout for the first region is:
 ```text
 Workspace/
 ├── World/
-│   ├── Lahore/
-│   │   ├── Terrain/
-│   │   ├── Roads/
-│   │   ├── Buildings/
-│   │   ├── Landmarks/
-│   │   └── SpawnPoints/
+│   ├── Locations/
+│   │   └── UC1/                 # The only location generated in the current place
+│   │       ├── Terrain/
+│   │       ├── Roads/
+│   │       ├── BuildingFootprints/
+│   │       ├── GreenAreas/
+│   │       ├── Water/
+│   │       ├── Places/
+│   │       ├── Boundary/
+│   │       └── SpawnPoints/
+│   ├── MissionPoints/
 │   └── Transport/
 ├── Vehicles/
 └── Interactables/
@@ -166,30 +193,35 @@ Planned Lahore areas from the design proposal:
 | Minar-e-Pakistan | Main tourist attraction |
 | Mall Road | City driving |
 | Liberty Market | Shopping and businesses |
-| Gulberg | Modern residential and commercial area |
 | DHA | Houses and property |
 | Lahore Railway Station | Public transport |
 | Allama Iqbal International Airport | Flights and airport missions |
 | Police Station | Police jobs |
 | Hospital | Emergency services |
 
-Current local blockout (Milestone 1 placeholder, not the final geographic map):
+Current UC 1 state:
 
-- `Main.server.lua` ensures the top-level `Workspace/Vehicles` and `Workspace/PlayerSpawns`
-  folders exist (creating them only when missing) and calls `LahoreWorldGenerator.Generate()`
-  only when `Workspace.World` does not exist.
+- UC 1 is the only target location for the current place. Its current import uses a 2017
+  polygon labeled Shahdara, with the UC number still unverified and the boundary marked
+  provisional. The source warns against legal, engineering or surveying use.
+- `UC1WorldGenerator.Build()` is run manually in Studio to import clipped OSM geometry.
+  The map contains road geometry, mapped place markers, green/water outlines and 16 mapped
+  building footprints. Fresh imports use readable labels and highlighted outlines
+  directly; upgrading an existing version-1 map adds an idempotent `FeatureVisuals`
+  overlay. Footprints without OSM `height` or `building:levels` tags remain height-unknown
+  and are not turned into fabricated building volumes.
+- The in-game map sign credits OpenStreetMap contributors under ODbL 1.0 and identifies
+  the provisional boundary source. Full source and license notes are in `assets/maps/README.md`.
+- The resulting map is Studio-owned and saved in the UC 1 place; server startup does not
+  generate maps. Rojo still excludes `Workspace`.
+- The map generator uses a simplified local projection at approximately one stud per
+  meter. Roads, boundary and feature outlines follow source geometry; the terrain is a
+  flat prototype surface, not surveyed elevation data.
+- No UC 2 map/place or UC travel destination exists yet. UC travel will be available once
+  at least one other UC place has been created and its place ID is configured.
 - Roblox Studio place settings that Rojo does not manage: `Workspace.StreamingEnabled = true`,
   `Gravity = 196.2`, `FallenPartsDestroyHeight = -500`, R15 avatars, Computer + Mobile
   devices, private development place and 12-player server size.
-- Generated hierarchy: `Workspace/World/{Roads, Buildings, Landmarks, MissionPoints}`,
-  `LahoreGround`, main roads at the origin, side streets every 200 studs, placeholder
-  buildings on 100-stud plots, landmark blocks `BadshahiMosque`, `MinarEPakistan` and
-  `LibertyMarket`, and `Workspace/PlayerSpawns/LahoreSpawn`.
-- Buildings are skipped around landmark plots and around the green delivery terminal plot.
-- A world created by the generator is marked with the `PakistanLifeGenerated` attribute;
-  a `Workspace.World` created in Studio is preserved and never deleted by the generator.
-- The generated blockout is a plain grid. Real Lahore road directions, river/terrain and
-  landmark placement follow in Priority 4 using licensed geographic data.
 
 Streaming rules:
 
@@ -205,13 +237,13 @@ Streaming rules:
 | Task | Status |
 | --- | --- |
 | Roblox experience | Existing owner-created experience; OpenCode must not create or publish it |
-| Project structure and Rojo mapping | Local baseline complete; `LahoreWorldGenerator` added |
+| Project structure and Rojo mapping | Local baseline complete; `Workspace` remains outside Rojo |
 | Shared config, schema v2 player data, PKR economy, delivery terminal, HUD | Implemented locally; Studio runtime tests pending |
-| Lahore terrain blockout, roads and intersections | Procedural blockout available when `Workspace.World` is missing; Studio map still owned in Studio; real-layout upgrade pending |
-| Lahore landmark prototypes | Three placeholder blocks in the generated blockout; Studio landmark models pending |
-| Player spawn and character | Generated spawn pad when `World` is missing; Studio map verification pending |
-| Basic driveable car | Not started — next code priority after verification |
-| Basic motorcycle | Not started |
+| UC 1 Lahore map and road network | Provisional Shahdara boundary and OSM import helper ready; Studio insertion and play test pending |
+| UC 1 mapped locations | OSM amenities and shop points imported; coverage incomplete and placement is only as accurate as source data |
+| UC 1 player spawn | Spawn point in helper; Studio runtime tests pending |
+| Basic driveable car | Prototype implemented locally; Studio occupancy and movement testing pending |
+| Basic motorcycle | Prototype implemented locally; Studio occupancy and movement testing pending |
 | Multiplayer testing | Pending Studio Local Server test with 2 players |
 | Mobile and performance testing | Pending Studio device emulator and streaming checks |
 
@@ -227,5 +259,5 @@ See [`../tests/TESTING.md`](../tests/TESTING.md) for the test checklist and
 5. **Phase 5 — Pakistan Expansion:** Islamabad/Rawalpindi, Karachi, Peshawar, Quetta and Northern Pakistan.
 6. **Phase 6 — Commercial Release:** monetisation, optimisation, testing, marketing and launch.
 
-Not started until their phase: regional places, `TeleportService` travel, empty service
-folders, remote renames and multi-checkpoint delivery routes.
+Not started until their phase: additional regional/UC places and `TeleportService` travel,
+empty service folders, remote renames and multi-checkpoint delivery routes.

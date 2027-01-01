@@ -18,9 +18,9 @@ local GameConfig = {
 			Reward = 500,
 			Cooldown = 30,
 
-			-- Green delivery office terminal created by MissionService at runtime.
+			-- Terminal placed by the Shahdara Lari Ada bus station in the UC 1 map.
 			TerminalName = "LahoreDeliveryOffice",
-			TerminalPosition = Vector3.new(25, 3, -70),
+			TerminalPosition = Vector3.new(-98, 3, 646),
 			TerminalSize = Vector3.new(8, 6, 8),
 
 			PromptActionText = "Complete Delivery",
@@ -30,10 +30,34 @@ local GameConfig = {
 		},
 	},
 
+	Vehicles = {
+		Car = {
+			DisplayName = "Prototype Car",
+			BodySize = Vector3.new(8, 2.4, 14),
+			SeatSize = Vector3.new(4, 1, 4),
+			SpawnOffset = Vector3.new(18, 5, 18),
+			MaxSpeed = 58,
+			TurnSpeed = 1.25,
+		},
+		Motorcycle = {
+			DisplayName = "Prototype Motorcycle",
+			BodySize = Vector3.new(3.2, 2, 8),
+			SeatSize = Vector3.new(2.4, 1, 3),
+			SpawnOffset = Vector3.new(-18, 5, 18),
+			MaxSpeed = 72,
+			TurnSpeed = 1.7,
+		},
+	},
+
 	Map = {
-		CitySize = 1200,
-		RoadWidth = 36,
-		SpawnPosition = Vector3.new(0, 5, 0),
+		CitySize = 2900,
+		RoadWidth = 7,
+		SpawnPosition = Vector3.new(-65, 2, 646),
+		Location = {
+			Key = "Lahore_UC1",
+			DisplayName = "UC 1 - Shahdara (provisional boundary)",
+			HudLabel = "LAHORE | UC 1: SHAHDARA",
+		},
 	},
 
 	PlayerData = {
@@ -50,6 +74,7 @@ local GameConfig = {
 	Remotes = {
 		FolderName = "Remotes",
 		EconomyUpdate = "EconomyUpdate",
+		VehicleRequest = "VehicleRequest",
 	},
 }
 

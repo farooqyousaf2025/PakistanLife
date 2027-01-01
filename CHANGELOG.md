@@ -6,12 +6,29 @@ All notable changes to Pakistan Life are recorded in this file.
 
 Milestone 1 implementation pass (Lahore prototype scripts):
 
+### Geographic UC 1 map update (2027-01-01)
+
+- Added a Shahdara boundary GeoJSON extracted from the 2017 ALHASAN Systems UC dataset and
+  labeled it provisional: its source does not identify an official UC number.
+- Added a dated OpenStreetMap/Overpass snapshot and a server-side data module containing
+  boundary-clipped roads, place features, park/water outlines and building footprints.
+- Replaced the schematic road-grid seeder with a manual Studio importer. It preserves any
+  existing UC 1 map, creates a map-data attribution sign and does not run at server startup.
+- Added a repeatable visible-feature layer for existing UC 1 imports, with stronger
+  height-unknown building-footprint outlines and longer-range labels for mapped places,
+  parks and water features. Fresh imports use the same improved labels and outlines
+  directly, without duplicate overlay geometry.
+- Added real map coordinates for the spawn and delivery terminal near Shahdara Lari Ada.
+- Building footprints with no mapped height/floor data remain outlines with unknown height;
+  no exact building volumes are invented.
+- Documented source data and ODbL attribution in `assets/maps/README.md`.
+
 ### Added
 
-- `LahoreWorldGenerator` ModuleScript: opt-in procedural Lahore blockout (ground, main
-  roads, side streets, placeholder buildings, landmark blocks, spawn pad and a clear plot
-  for the delivery terminal). It only runs when `Workspace.World` is missing and never
-  deletes a Studio-owned world.
+- Initial Studio map seeder used a schematic Shahdara / Ravi Town blockout; it has since
+  been replaced by the source-grounded importer documented above.
+- Server-authoritative prototype car and motorcycle spawning with capped throttle and
+  steering input, 2-second spawn cooldown and PC/mobile controls.
 - Neon green `LahoreDeliveryOffice` terminal with a PC/mobile `ProximityPrompt` in
   `Workspace.World.MissionPoints`.
 - Schema v2 player profile with `Bank`, `Level`, `Experience`, `OwnedVehicles`,
@@ -22,32 +39,34 @@ Milestone 1 implementation pass (Lahore prototype scripts):
 ### Changed
 
 - `GameConfig` now carries the Milestone 1 spec settings: `GameName`, `StartingCity`,
-  `Currency`, `StartingCash`, `MaxPlayers`, delivery reward `500`, cooldown `30`, map
-  size `1200`, road width `36` and spawn position, plus terminal and prompt settings.
+  `Currency`, `StartingCash`, `MaxPlayers`, delivery reward `500`, cooldown `30`, UC 1
+  map footprint `2,900`, default road width `7`, spawn position and location display data.
 - `MissionService` no longer accepts `RequestState` / `StartDelivery` from clients. The
   delivery is triggered at the physical terminal; the server checks distance, profile and
   the persisted 30-second cooldown before crediting `PKR 500`. `EconomyUpdate` is now
   strictly server-to-client.
 - `PlayerDataService` publishes cash through `leaderstats.PKR` and applies delivery
   rewards with `ApplyDeliveryReward`.
-- `HUD` reads cash from `leaderstats.PKR`, shows `LAHORE | PAKISTAN`, displays delivery
+- `HUD` reads cash from `leaderstats.PKR`, shows `LAHORE | UC 1: SHAHDARA`, displays delivery
   notifications, hides the default Roblox player list (which overlapped the card in Studio
   Play testing) and scales down on narrow phone screens. It sends no requests to the server.
 - `PlayerDataService` now acquires its DataStore lazily inside `pcall`. Previously
   `GetDataStore` threw at module load on an unpublished local place, which stopped
   `Main` and `MissionService` from loading; the Studio session-only fallback now works
   as documented.
-- `Main` starts `PlayerDataService`, creates missing `Workspace.Vehicles` and
-  `Workspace.PlayerSpawns` folders without replacing existing instances, and generates the
-  blockout only when `Workspace.World` is absent; existing World content is preserved.
+- `Main` starts `PlayerDataService` and creates missing `Workspace.Vehicles` and
+  `Workspace.PlayerSpawns` folders without replacing existing instances. Map generation
+  stays a manual Studio operation.
 - Updated `README.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md` and `tests/TESTING.md`,
   including the manual Studio place settings (streaming, gravity, R15, private place).
 
-### Not included yet
+### Remaining
 
-- Driveable car and motorcycle prototypes.
-- Real Lahore geographic layout, terrain and detailed landmark models (generated blocks
-  are placeholders only).
+- Official UC 1 number/boundary verification and surveyed height data.
+- Individual UC travel; it will be enabled when another UC-specific destination place and
+  map exist. No other UC or placeholder destination is generated.
+- Paid vehicle ownership and garage systems.
+- Full 3D building models and complete map-feature coverage.
 - Session locking and other production-hardening beyond the current retry/sanitise layer.
 
 ## [0.1.0] - 2026-12-26

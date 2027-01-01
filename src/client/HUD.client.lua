@@ -45,7 +45,7 @@ local COLORS = {
 }
 
 local currency = GameConfig.Currency
-local cityName = string.upper(GameConfig.StartingCity) .. " | PAKISTAN"
+local cityName = GameConfig.Map.Location.HudLabel
 local deliveryReward = GameConfig.Missions.Delivery.Reward
 
 -- Remove an older panel if this script is ever restarted while the ScreenGui persists.

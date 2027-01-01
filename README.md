@@ -20,17 +20,25 @@ PakistanLife/
 ├── src/
 │   ├── server/
 │   │   ├── Main.server.lua
-│   │   ├── LahoreWorldGenerator.lua
 │   │   ├── PlayerDataService.lua
-│   │   └── MissionService.server.lua
+│   │   ├── MissionService.server.lua
+│   │   ├── UC1MapData.lua
+│   │   ├── UC1WorldGenerator.lua
+│   │   └── VehicleService.server.lua
 │   ├── client/
-│   │   └── HUD.client.lua
+│   │   ├── HUD.client.lua
+│   │   └── VehicleControls.client.lua
 │   └── shared/
 │       └── GameConfig.lua
 ├── assets/
 │   ├── maps/
-│   ├── vehicles/
-│   └── buildings/
+│   │   ├── README.md
+│   │   ├── uc1-shahdara-boundary.geojson
+│   │   └── uc1-shahdara-osm.json
+│   ├── buildings/
+│   └── vehicles/
+├── tools/
+│   └── build_uc1_map_data.py
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   └── SETUP.md
@@ -49,7 +57,8 @@ Decisions approved on 2026-12-26:
 - **Map style:** real Lahore geographic layout with simplified Roblox terrain.
 - **Ownership:** the owner's personal Roblox account.
 - **Devices:** PC + Mobile for Milestone 1.
-- **Regions:** one Roblox experience with separate regional places; Lahore is Phase 1.
+- **World loading:** one Roblox experience with a separate place per UC. Each server loads
+  only one UC map; players can travel independently to any UC place that exists.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the regional plan, service boundaries, profile evolution and streaming rules.
 
@@ -57,14 +66,28 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the regional plan, servic
 
 | System | Location | Behaviour |
 | --- | --- | --- |
-| Shared rules | `src/shared/GameConfig.lua` | `Pakistan Life` / `Lahore`, starting cash `PKR 5,000`, 12-player capacity target, delivery reward `PKR 500`, 30-second cooldown, map size `1200` and road width `36` |
+| Shared rules | `src/shared/GameConfig.lua` | `Pakistan Life` / `Lahore`, starting cash `PKR 5,000`, 12-player capacity target, delivery reward `PKR 500`, 30-second cooldown, UC 1 local map footprint around `2.9 km` |
 | Player data | `src/server/PlayerDataService.lua` | Server-only schema v2 profiles in `PakistanLife_Profiles_v1` (migrates v1 data in place), creates `leaderstats.PKR`, retries saves, never overwrites data after a failed or invalid load |
 | Delivery mission | `src/server/MissionService.server.lua` | Neon green `LahoreDeliveryOffice` part with a `ProximityPrompt` in `Workspace.World.MissionPoints`; server validates distance, profile and 30-second cooldown before awarding `PKR 500` |
-| World generator | `src/server/LahoreWorldGenerator.lua` | Opt-in Lahore blockout (ground, main roads, side streets, buildings, three landmark placeholders, spawn pad, clear delivery plot). Runs only when `Workspace.World` is missing; never deletes a Studio-owned world |
-| Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService`, creates missing `Workspace.Vehicles` / `Workspace.PlayerSpawns` folders without touching existing content, and calls the generator only when `Workspace.World` is missing |
-| HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE | PAKISTAN`, and delivery notifications; hides the overlapping default player list and scales down on narrow phone screens |
+| Prototype vehicles | `src/server/VehicleService.server.lua` + `src/client/VehicleControls.client.lua` | Free server-owned prototype car and motorcycle spawning, capped throttle/steering input, and PC/mobile controls |
+| UC 1 map data | `src/server/UC1MapData.lua`, `src/server/UC1WorldGenerator.lua` | One-time Studio import of the provisional 2017 Shahdara boundary and clipped OSM geometry: roads, mapped amenity/shop points, park/water outlines, 16 building-footprint outlines and spawn |
+| Server bootstrap | `src/server/Main.server.lua` | Starts `PlayerDataService` and creates missing gameplay folders without replacing existing content; it does not build or replace maps |
+| HUD | `src/client/HUD.client.lua` | Top-right dark-green card showing `PKR` from `leaderstats.PKR`, `LAHORE | UC 1: SHAHDARA`, and delivery notifications; hides the overlapping default player list and scales down on narrow phone screens |
 
-The delivery is a **physical terminal prototype**: walk to the green office beside the central road, hold the prompt (E on PC, touch prompt on mobile), and the server validates and awards PKR 500, then enforces the 30-second cooldown stored in the profile. It can later be upgraded to pickup/drop-off checkpoints when their Lahore map coordinates are defined. The car and motorcycle prototypes are not implemented yet.
+The first map uses a public polygon labeled **Shahdara** as a provisional UC 1 area; its
+2017 source has no verified UC number and explicitly says it is unsuitable for legal,
+engineering or surveying use. OSM geometry is clipped to that polygon. Map detail is
+incomplete: only mapped features appear, the 16 building footprints have no height data
+and render as outlines, and park/water features are outlines. No building heights are
+invented. The target Studio place contains this UC only. Players share ordinary Roblox
+servers there and can travel independently to other UC places once those places exist.
+Player profiles remain shared through the experience DataStore.
+
+The delivery is a **physical terminal prototype** near the mapped Shahdara Lari Ada bus station: walk to the green office, hold the prompt (E on PC, touch prompt on mobile), and the server validates and awards PKR 500, then enforces the 30-second cooldown stored in the profile. It can later be upgraded to pickup/drop-off checkpoints when their Lahore map coordinates are defined.
+
+The prototype car and motorcycle spawn with the bottom-left vehicle controls. Use W/S and
+A/D on PC, or the ContextActionService buttons on mobile. The VehicleSeat must be occupied;
+the server owns movement state and rejects unknown vehicle types or out-of-range input.
 
 ## Toolchain
 
@@ -91,18 +114,20 @@ ReplicatedStorage
 ├── Shared
 │   └── GameConfig (ModuleScript)
 └── Remotes
-    └── EconomyUpdate (RemoteEvent)
+    ├── EconomyUpdate (RemoteEvent)
+    └── VehicleRequest (RemoteEvent)
 
 ServerScriptService
 └── Server
     ├── Main (Script)
-    ├── LahoreWorldGenerator (ModuleScript)
     ├── MissionService (Script)
+    ├── VehicleService (Script)
     └── PlayerDataService (ModuleScript)
 
 StarterGui
 └── MainHUD (ScreenGui)
-    └── HUD (LocalScript)
+    ├── HUD (LocalScript)
+    └── VehicleControls (LocalScript)
 ```
 
 ## Setup and testing
